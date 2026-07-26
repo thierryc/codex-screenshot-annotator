@@ -1,0 +1,24 @@
+{
+  "name": "codex-screenshot-annotator",
+  "version": "0.1.0",
+  "description": "Local-first visual annotations with editable vectors, numbered comments, and file attachments.",
+  "author": {
+    "name": "LitSquare"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Codex Screenshot Annotator",
+    "shortDescription": "Annotate screenshots with editable vectors and attached references.",
+    "longDescription": "Open a local screenshot, place numbered comments and editable vector arrows, attach reference images, files, and SVG icons, then save an editable document and export a flattened PNG or SVG.",
+    "developerName": "LitSquare",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Local image annotation",
+      "Editable vector overlays",
+      "Comment attachments"
+    ],
+    "defaultPrompt": "Open a screenshot for visual annotation."
+  },
+  "mcpServers": "./.mcp.json",
+  "apps": "./.app.json"
+}
