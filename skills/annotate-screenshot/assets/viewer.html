@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; base-uri 'none'; connect-src 'none'; font-src 'none'; form-action 'none'; img-src 'self' blob:; media-src 'none'; object-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"
+    />
+    <title>Screenshot feedback</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --page: #f5f5f4;
+        --surface: #ffffff;
+        --text: #18181b;
+        --muted: #6b6b70;
+        --border: #dedee3;
+        --control: #f4f4f5;
+        --control-hover: #e9e9ec;
+        --button: #2f2f2f;
+        --button-text: #ffffff;
+        --focus: #2563eb;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --page: #18181b;
+          --surface: #27272a;
+          --text: #fafafa;
+          --muted: #a1a1aa;
+          --border: #52525b;
+          --control: #343437;
+          --control-hover: #45454a;
+          --button: #fafafa;
+          --button-text: #18181b;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { min-height: 100%; margin: 0; }
+      body { background: var(--page); color: var(--text); }
+      button, input { font: inherit; }
+      button, .file-button {
+        min-height: 30px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--text);
+        padding: 4px 9px;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 20px;
+        cursor: pointer;
+      }
+      button:hover, .file-button:hover {
+        background: var(--control);
+        border-color: var(--muted);
+      }
+      button[aria-pressed="true"] {
+        background: var(--button);
+        color: var(--button-text);
+        border-color: var(--button);
+      }
+      button:focus-visible, .file-button:focus-within {
+        outline: 2px solid color-mix(in srgb, var(--focus) 70%, transparent);
+        outline-offset: 2px;
+      }
+      .file-button input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .app {
+        height: 100vh;
+        min-height: 0;
+        overflow: hidden;
+        display: grid;
+        grid-template-rows: auto auto 1fr;
+      }
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        min-height: 48px;
+        padding: 8px 12px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+      .identity { min-width: 220px; margin-right: auto; }
+      .identity strong, .identity span { display: block; }
+      .identity strong {
+        overflow: hidden;
+        font-size: 14px;
+        line-height: 18px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .identity span { color: var(--muted); font-size: 11px; line-height: 16px; }
+      .group {
+        display: flex;
+        gap: 1px;
+        padding: 2px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--control);
+      }
+      .group button {
+        min-height: 26px;
+        padding: 3px 8px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+      }
+      .group button:hover { background: var(--control-hover); border-color: transparent; }
+      .group button[aria-pressed="true"] {
+        background: var(--button);
+        color: var(--button-text);
+      }
+      .group button.icon-button {
+        width: 28px;
+        min-width: 28px;
+        height: 28px;
+        min-height: 28px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+      }
+      .icon-button svg {
+        display: block;
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .hint {
+        margin: 0;
+        padding: 8px 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--text);
+        background: color-mix(in srgb, var(--focus) 8%, var(--surface));
+        border-bottom: 1px solid var(--border);
+        font-size: 13px;
+        line-height: 18px;
+      }
+      .hint-text { min-width: 0; }
+      .hint-close-button {
+        width: 28px;
+        min-width: 28px;
+        height: 28px;
+        min-height: 28px;
+        margin-left: auto;
+        padding: 0;
+        flex: 0 0 auto;
+        display: grid;
+        place-items: center;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 20px;
+        font-weight: 400;
+        line-height: 1;
+      }
+      .hint-close-button:hover {
+        border-color: transparent;
+        background: var(--control-hover);
+        color: var(--text);
+      }
+      .viewport {
+        min-height: 0;
+        overflow: auto;
+        display: grid;
+        place-items: start center;
+        padding: 24px;
+      }
+      .viewport[data-background="light"] { background: #eeeeec; }
+      .viewport[data-background="dark"] { background: #27272a; }
+      .viewport[data-background="checker"] {
+        background-color: #d4d4d4;
+        background-image:
+          linear-gradient(45deg, #bcbcbc 25%, transparent 25%),
+          linear-gradient(-45deg, #bcbcbc 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #bcbcbc 75%),
+          linear-gradient(-45deg, transparent 75%, #bcbcbc 75%);
+        background-size: 24px 24px;
+        background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+      }
+      .stage {
+        min-width: min(100%, 440px);
+        min-height: min(60vh, 520px);
+        display: grid;
+        place-items: center;
+      }
+      .stage.is-dragging { outline: 3px dashed var(--focus); outline-offset: -8px; }
+      #screenshot {
+        display: none;
+        background: white;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.2);
+      }
+      #screenshot.is-visible { display: block; }
+      #screenshot[data-size="fit"] { max-width: 100%; height: auto; }
+      .viewport.has-image[data-image-size="fill"] {
+        overflow: hidden;
+        place-items: center;
+      }
+      .viewport.has-image[data-image-size="fill"] .stage {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+      }
+      #screenshot[data-size="fill"] {
+        width: auto;
+        height: auto;
+        max-width: none;
+        max-height: none;
+      }
+      #screenshot[data-size="actual"] { max-width: none; width: auto; height: auto; }
+      .empty {
+        max-width: 520px;
+        padding: 48px 32px;
+        text-align: center;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+      }
+      .empty h1 { margin: 0 0 8px; font-size: 24px; }
+      .empty p { margin: 0 0 20px; color: var(--muted); line-height: 1.5; }
+      .status { color: var(--muted); font-size: 12px; margin-top: 12px; min-height: 18px; }
+      [hidden] { display: none !important; }
+
+      @media (max-width: 720px) {
+        .toolbar { align-items: flex-start; }
+        .identity { width: 100%; }
+        .group button { padding-inline: 7px; }
+        .viewport { padding: 12px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="toolbar">
+        <div class="identity">
+          <strong id="file-name">No screenshot selected</strong>
+          <span id="dimensions">Choose, drop, or paste one PNG, JPEG, or WebP up to 50 MB</span>
+        </div>
+
+        <label class="file-button" title="Choose a different screenshot">
+          Open screenshot
+          <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" />
+        </label>
+
+        <div class="group" aria-label="Image size">
+          <button class="icon-button" id="fit-button" type="button" aria-label="Fit screenshot to width" aria-pressed="false" title="Fit screenshot to width">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 5v14M21 5v14M8 8l-4 4 4 4M16 8l4 4-4 4"></path>
+            </svg>
+          </button>
+          <button class="icon-button" id="fill-button" type="button" aria-label="Show the full screenshot" aria-pressed="true" title="Show the full screenshot">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 8 4 4M4 4v5M4 4h5M16 8l4-4M20 4h-5M20 4v5M8 16l-4 4M4 20v-5M4 20h5M16 16l4 4M20 20h-5M20 20v-5"></path>
+            </svg>
+          </button>
+          <button class="icon-button" id="actual-button" type="button" aria-label="Show screenshot at actual size" aria-pressed="false" title="Actual size">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9h2v6M10 10v.01M10 14v.01M14 9h2v6"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="group" aria-label="Canvas background">
+          <button class="icon-button" type="button" data-background-choice="light" aria-label="Light canvas background" aria-pressed="true" title="Light background">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+          <button class="icon-button" type="button" data-background-choice="dark" aria-label="Dark canvas background" aria-pressed="false" title="Dark background">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          </button>
+          <button class="icon-button" type="button" data-background-choice="checker" aria-label="Grid canvas background" aria-pressed="false" title="Grid background">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <p class="hint">
+        <span class="hint-text">
+          Turn on Browser <strong>Annotation mode</strong>, click an element or drag over an area,
+          save each comment, then send “Address these browser comments” in the Codex task.
+        </span>
+        <button class="hint-close-button" id="hint-close-button" type="button" aria-label="Dismiss annotation instructions" title="Dismiss">×</button>
+      </p>
+
+      <section id="viewport" class="viewport" data-background="light" data-image-size="fill" aria-label="Screenshot review canvas">
+        <div id="stage" class="stage">
+          <img id="screenshot" data-size="fill" alt="Screenshot under review" />
+          <div id="empty-state" class="empty">
+            <h1>Open one screenshot</h1>
+            <p>
+              Select, drop, or paste a local PNG, JPEG, or WebP with ⌘V or Ctrl+V. The file
+              stays in this browser session; this page has no upload endpoint.
+            </p>
+            <label class="file-button">
+              Choose screenshot
+              <input id="empty-file-input" type="file" accept="image/png,image/jpeg,image/webp" />
+            </label>
+            <div id="status" class="status" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const MAX_BYTES = 50 * 1024 * 1024;
+        const SUPPORTED_PASTE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+        const screenshot = document.getElementById("screenshot");
+        const stage = document.getElementById("stage");
+        const viewport = document.getElementById("viewport");
+        const emptyState = document.getElementById("empty-state");
+        const status = document.getElementById("status");
+        const fileName = document.getElementById("file-name");
+        const dimensions = document.getElementById("dimensions");
+        const hint = document.querySelector(".hint");
+        const hintCloseButton = document.getElementById("hint-close-button");
+        const fileInputs = [
+          document.getElementById("file-input"),
+          document.getElementById("empty-file-input")
+        ];
+        const fitButton = document.getElementById("fit-button");
+        const fillButton = document.getElementById("fill-button");
+        const actualButton = document.getElementById("actual-button");
+        let objectUrl;
+        let currentName = "Screenshot";
+
+        function syncFillSize() {
+          if (screenshot.dataset.size !== "fill" || !screenshot.naturalWidth) return;
+
+          const style = getComputedStyle(viewport);
+          const horizontalPadding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+          const verticalPadding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+          const availableWidth = Math.max(1, viewport.clientWidth - horizontalPadding);
+          const availableHeight = Math.max(1, viewport.clientHeight - verticalPadding);
+          const scale = Math.min(
+            1,
+            availableWidth / screenshot.naturalWidth,
+            availableHeight / screenshot.naturalHeight
+          );
+
+          screenshot.style.width = `${screenshot.naturalWidth * scale}px`;
+          screenshot.style.height = `${screenshot.naturalHeight * scale}px`;
+        }
+
+        function imageKind(bytes) {
+          if (
+            bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 &&
+            bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d &&
+            bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
+          ) return "PNG";
+          if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+            return "JPEG";
+          }
+          if (
+            bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
+            String.fromCharCode(...bytes.slice(8, 12)) === "WEBP"
+          ) return "WebP";
+          return undefined;
+        }
+
+        function setSize(mode) {
+          screenshot.dataset.size = mode;
+          viewport.dataset.imageSize = mode;
+          fitButton.setAttribute("aria-pressed", String(mode === "fit"));
+          fillButton.setAttribute("aria-pressed", String(mode === "fill"));
+          actualButton.setAttribute("aria-pressed", String(mode === "actual"));
+          if (mode === "fill") {
+            syncFillSize();
+          } else {
+            screenshot.style.removeProperty("width");
+            screenshot.style.removeProperty("height");
+          }
+        }
+
+        function showSource(url, name) {
+          currentName = name || "Screenshot";
+          fileName.textContent = currentName;
+          dimensions.textContent = "Loading image…";
+          status.textContent = "";
+          screenshot.alt = `${currentName} under review`;
+          screenshot.src = url;
+        }
+
+        async function openFile(file, fallbackName = "Screenshot") {
+          if (!file) return;
+          if (file.size === 0) {
+            status.textContent = "The selected file is empty.";
+            return;
+          }
+          if (file.size > MAX_BYTES) {
+            status.textContent = "The selected file exceeds the 50 MB limit.";
+            return;
+          }
+
+          const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+          if (!imageKind(header)) {
+            status.textContent = "Choose a PNG, JPEG, or WebP image.";
+            return;
+          }
+
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          objectUrl = URL.createObjectURL(file);
+          const suppliedName = typeof file.name === "string" ? file.name.trim() : "";
+          showSource(objectUrl, suppliedName || fallbackName);
+        }
+
+        screenshot.addEventListener("load", () => {
+          emptyState.hidden = true;
+          screenshot.classList.add("is-visible");
+          viewport.classList.add("has-image");
+          dimensions.textContent = `${screenshot.naturalWidth} × ${screenshot.naturalHeight} pixels`;
+          setSize("fill");
+        });
+
+        screenshot.addEventListener("error", () => {
+          screenshot.classList.remove("is-visible");
+          viewport.classList.remove("has-image");
+          emptyState.hidden = false;
+          dimensions.textContent = "Choose, drop, or paste one PNG, JPEG, or WebP up to 50 MB";
+          status.textContent = `Could not display ${currentName}. Choose another screenshot.`;
+        });
+
+        for (const input of fileInputs) {
+          input.addEventListener("change", () => {
+            void openFile(input.files && input.files[0]);
+            input.value = "";
+          });
+        }
+
+        fitButton.addEventListener("click", () => setSize("fit"));
+        fillButton.addEventListener("click", () => setSize("fill"));
+        actualButton.addEventListener("click", () => setSize("actual"));
+        hintCloseButton.addEventListener("click", () => {
+          hint.hidden = true;
+        });
+
+        if (typeof ResizeObserver === "function") {
+          new ResizeObserver(syncFillSize).observe(viewport);
+        } else {
+          window.addEventListener("resize", syncFillSize);
+        }
+
+        for (const button of document.querySelectorAll("[data-background-choice]")) {
+          button.addEventListener("click", () => {
+            const choice = button.dataset.backgroundChoice;
+            viewport.dataset.background = choice;
+            for (const item of document.querySelectorAll("[data-background-choice]")) {
+              item.setAttribute("aria-pressed", String(item === button));
+            }
+          });
+        }
+
+        for (const eventName of ["dragenter", "dragover"]) {
+          stage.addEventListener(eventName, (event) => {
+            event.preventDefault();
+            stage.classList.add("is-dragging");
+          });
+        }
+        for (const eventName of ["dragleave", "drop"]) {
+          stage.addEventListener(eventName, (event) => {
+            event.preventDefault();
+            stage.classList.remove("is-dragging");
+          });
+        }
+        stage.addEventListener("drop", (event) => {
+          void openFile(event.dataTransfer && event.dataTransfer.files[0]);
+        });
+
+        document.addEventListener("paste", (event) => {
+          const items = event.clipboardData && event.clipboardData.items;
+          if (!items) return;
+
+          const imageItem = Array.from(items).find((item) => (
+            item.kind === "file" && SUPPORTED_PASTE_TYPES.has(item.type.toLowerCase())
+          ));
+          if (!imageItem) return;
+
+          const file = imageItem.getAsFile();
+          if (!file) return;
+
+          event.preventDefault();
+          void openFile(file, "Pasted screenshot");
+        });
+
+        const params = new URLSearchParams(location.search);
+        if (location.protocol === "http:" && params.get("source") === "local") {
+          showSource(new URL("image", location.href).href, params.get("name") || "Screenshot");
+        }
+
+        window.addEventListener("beforeunload", () => {
+          if (objectUrl) URL.revokeObjectURL(objectUrl);
+        });
+      })();
+    </script>
+  </body>
+</html>

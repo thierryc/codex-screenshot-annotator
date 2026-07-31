@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:05,000
+Precise visual feedback for Codex—without uploading screenshots.
+
+2
+00:00:05,000 --> 00:00:10,000
+Capture the visible Browser viewport or open a local image.
+
+3
+00:00:10,000 --> 00:00:16,000
+Review it in the local-only screenshot viewer.
+
+4
+00:00:16,000 --> 00:00:22,000
+Click an element or drag over an area, then save each comment.
+
+5
+00:00:22,000 --> 00:00:28,000
+Native Browser comments return to the same Codex task.
+
+6
+00:00:28,000 --> 00:00:32,000
+Codex receives the target context and applies the change.
+
+7
+00:00:32,000 --> 00:00:36,000
+Install the GitHub beta from the LitSquare marketplace.

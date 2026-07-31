@@ -1,0 +1,7 @@
+interface:
+  display_name: "Annotate Screenshot"
+  short_description: "Capture or review screenshots in Codex Browser"
+  default_prompt: "Use $annotate-screenshot to capture a Browser tab or open a local screenshot for visual feedback."
+
+policy:
+  allow_implicit_invocation: true

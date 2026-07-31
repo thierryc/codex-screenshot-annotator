@@ -1,24 +1,44 @@
 {
   "name": "codex-screenshot-annotator",
-  "version": "0.1.0",
-  "description": "Local-first visual annotations with editable vectors, numbered comments, and file attachments.",
+  "version": "0.2.0",
+  "description": "Capture or open one screenshot in Codex Browser and return native visual comments directly to the active task.",
   "author": {
-    "name": "LitSquare"
+    "name": "Thierry Charbonnel",
+    "url": "https://github.com/thierryc"
   },
+  "homepage": "https://github.com/thierryc/codex-screenshot-annotator",
+  "repository": "https://github.com/thierryc/codex-screenshot-annotator",
+  "license": "MIT",
+  "keywords": [
+    "screenshot",
+    "annotation",
+    "visual-feedback",
+    "browser"
+  ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Codex Screenshot Annotator",
-    "shortDescription": "Annotate screenshots with editable vectors and attached references.",
-    "longDescription": "Open a local screenshot, place numbered comments and editable vector arrows, attach reference images, files, and SVG icons, then save an editable document and export a flattened PNG or SVG.",
+    "shortDescription": "Capture or review screenshots with Browser comments.",
+    "longDescription": "Capture an in-app Browser tab or open one local screenshot, leave precise element or area comments with Annotation mode, and return that feedback directly to the active task without another online service.",
     "developerName": "LitSquare",
     "category": "Developer Tools",
     "capabilities": [
-      "Local image annotation",
-      "Editable vector overlays",
-      "Comment attachments"
+      "Automatic Browser-tab capture",
+      "Local screenshot viewing",
+      "Native Browser annotations",
+      "Direct Codex feedback"
     ],
-    "defaultPrompt": "Open a screenshot for visual annotation."
-  },
-  "mcpServers": "./.mcp.json",
-  "apps": "./.app.json"
+    "defaultPrompt": [
+      "Capture the current Browser tab for visual feedback.",
+      "Open this local screenshot for visual feedback.",
+      "Address the comments I left on this screenshot."
+    ],
+    "brandColor": "#2563EB",
+    "websiteURL": "https://github.com/thierryc/codex-screenshot-annotator",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.png",
+    "screenshots": [
+      "./assets/screenshot-1.png"
+    ]
+  }
 }
