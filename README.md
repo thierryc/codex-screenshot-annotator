@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/thierryc/codex-screenshot-annotator)](https://github.com/thierryc/codex-screenshot-annotator/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563EB.svg)](LICENSE)
 
-Capture or open a screenshot, annotate exact elements or areas in Codex Browser, and return those comments directly to the same Codex task.
+Capture or open screenshots, annotate exact elements or areas in Codex Browser, and return those comments directly to the same Codex task.
 
 ![Codex Screenshot Annotator showing a webpage in the local review viewer](assets/social-preview.png)
 
@@ -12,7 +12,7 @@ Codex Screenshot Annotator is a small, local-first Codex plugin by [Thierry Char
 
 ## Requirements
 
-- macOS — the tested platform for the v0.2 beta
+- macOS — the tested platform for the v0.3 beta
 - ChatGPT desktop app with Codex
 - OpenAI **Browser** plugin installed from the Plugins Directory
 - Codex CLI for marketplace installation
@@ -43,7 +43,18 @@ Ask Codex to open one PNG, JPEG, or WebP file:
 Use Codex Screenshot Annotator to open ./screenshots/homepage.png.
 ```
 
-The viewer also accepts a file from its picker, drag and drop, or paste. If a screenshot exists only as a conversation attachment, Codex opens the viewer without an image so you can choose, drop, or paste the local file.
+The viewer also accepts a file from its picker, drag and drop, or paste from the macOS pasteboard. If a screenshot exists only as a conversation attachment, Codex opens the viewer without an image so you can choose, drop, or paste the local file.
+
+### Review multiple screens
+
+A review session can hold up to 12 screenshots. The toolbar stays deliberately compact:
+
+- Use `+` to choose and append one local PNG, JPEG, or WebP image.
+- Paste an image with `⌘V` or `Ctrl+V`, or drop one onto the canvas, to append it.
+- Use the numbered dropdown to jump to a screen; natural scrolling keeps the number synchronized.
+- Use `−` to remove the active screen.
+
+Screens remain local to the current review session. Additional automatic Browser-tab captures open a new review session rather than being added to an existing viewer.
 
 ### Capture the visible Browser viewport
 
@@ -82,7 +93,7 @@ The native Browser comments and their selected target context become the impleme
 
 - The viewer binds only to `127.0.0.1` on a random port.
 - Every session uses an unguessable URL and expires automatically after 60 minutes.
-- A supplied screenshot is loaded into memory; its original path is never exposed by the server.
+- An agent-supplied initial screenshot is loaded into server memory without exposing its path; screenshots appended in the viewer remain in browser memory.
 - There is no upload endpoint, remote MCP server, database, account, analytics, or telemetry.
 - Browser comments return through the existing Codex task and follow the permissions of that task.
 

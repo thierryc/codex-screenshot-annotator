@@ -1,7 +1,7 @@
 {
   "name": "codex-screenshot-annotator",
-  "version": "0.2.0",
-  "description": "Capture or open one screenshot in Codex Browser and return native visual comments directly to the active task.",
+  "version": "0.3.0",
+  "description": "Capture or open screenshots in Codex Browser and return native visual comments directly to the active task.",
   "author": {
     "name": "Thierry Charbonnel",
     "url": "https://github.com/thierryc"
@@ -18,19 +18,20 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Codex Screenshot Annotator",
-    "shortDescription": "Capture or review screenshots with Browser comments.",
-    "longDescription": "Capture an in-app Browser tab or open one local screenshot, leave precise element or area comments with Annotation mode, and return that feedback directly to the active task without another online service.",
+    "shortDescription": "Capture and review multiple screens with Browser comments.",
+    "longDescription": "Capture an in-app Browser tab, append up to 12 local screenshots, leave precise element or area comments with Annotation mode, and return that feedback directly to the active task without another online service.",
     "developerName": "LitSquare",
     "category": "Developer Tools",
     "capabilities": [
       "Automatic Browser-tab capture",
-      "Local screenshot viewing",
+      "Multi-screen local review",
+      "Pasteboard image support",
       "Native Browser annotations",
       "Direct Codex feedback"
     ],
     "defaultPrompt": [
       "Capture the current Browser tab for visual feedback.",
-      "Open this local screenshot for visual feedback.",
+      "Open these local screenshots for visual feedback.",
       "Address the comments I left on this screenshot."
     ],
     "brandColor": "#2563EB",

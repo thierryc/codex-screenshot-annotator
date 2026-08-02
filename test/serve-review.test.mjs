@@ -140,13 +140,22 @@ test("serves only a tokenized viewer over localhost", async (t) => {
   assert.equal(page.headers["x-content-type-options"], "nosniff");
   assert.match(page.headers["content-security-policy"], /connect-src 'none'/);
   assert.match(page.body.toString("utf8"), /Browser <strong>Annotation mode/);
+  assert.match(page.body.toString("utf8"), /id="screen-select"/);
+  assert.match(page.body.toString("utf8"), /aria-label="Jump to screenshot"/);
+  assert.match(page.body.toString("utf8"), /aria-label="Add screenshot"/);
+  assert.match(page.body.toString("utf8"), /aria-label="Remove current screenshot"/);
+  assert.match(page.body.toString("utf8"), /const MAX_SCREENS = 12/);
+  assert.match(page.body.toString("utf8"), /function appendSource\(/);
+  assert.match(page.body.toString("utf8"), /function removeScreenById\(/);
+  assert.match(page.body.toString("utf8"), /function scheduleActiveScreenUpdate\(/);
+  assert.match(page.body.toString("utf8"), /scrollIntoView/);
   assert.match(page.body.toString("utf8"), /id="fill-button"/);
-  assert.match(page.body.toString("utf8"), /data-size="fill"/);
   assert.match(page.body.toString("utf8"), /setSize\("fill"\)/);
   assert.match(page.body.toString("utf8"), /function syncFillSize\(\)/);
   assert.match(page.body.toString("utf8"), /addEventListener\("paste"/);
   assert.match(page.body.toString("utf8"), /Pasted screenshot/);
-  assert.match(page.body.toString("utf8"), /Choose, drop, or paste one PNG/);
+  assert.match(page.body.toString("utf8"), /Choose, drop, or paste PNG/);
+  assert.match(page.body.toString("utf8"), /Select, drop, or paste local PNG/);
   assert.match(page.body.toString("utf8"), /aria-label="Light canvas background"/);
   assert.match(page.body.toString("utf8"), /aria-label="Dark canvas background"/);
   assert.match(page.body.toString("utf8"), /aria-label="Grid canvas background"/);
@@ -174,7 +183,7 @@ test("serves only a tokenized viewer over localhost", async (t) => {
   assert.equal(wrongHost.status, 421);
 });
 
-test("serves exactly one validated image and never exposes its path", async (t) => {
+test("serves exactly one validated initial image and never exposes its path", async (t) => {
   const directory = await temporaryDirectory(t);
   const path = join(directory, "private screenshot.png");
   await writeFile(path, PNG);
