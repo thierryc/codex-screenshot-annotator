@@ -1,36 +1,36 @@
-# Design QA — v0.3.1 toolbar integration
+# Design QA — borderless toolbar groups
 
 ## Evidence
 
-- Source visual truth: Browser Comment 1 and its attached Codex Browser navigation reference, normalized against `/private/tmp/codex-annotator-v031-before.png`.
-- Implementation screenshot: `/private/tmp/codex-annotator-v031-after.png`.
-- Full-view comparison: `/private/tmp/codex-annotator-v031-comparison.png`.
-- Focused toolbar comparison: `/private/tmp/codex-annotator-v031-toolbar-comparison.png`.
-- Viewport and density: 1280 × 720 CSS pixels, device scale factor 1; source and implementation are both 1280 × 720 PNGs with no density conversion.
-- State: light appearance, one 1280 × 720 screenshot, `1 / 1`, Full Screenshot selected, light canvas selected.
+- Source visual truth: Browser Comment 2, normalized against the pre-change viewer capture at `/var/folders/x5/fygm197n4zg2k5l0shskngr80000gr/T/codex-annotator-capture-a6336ef1-c5d9-4c1c-864b-b5d9c91fa7b4.jpg`.
+- Implementation screenshot: `/var/folders/x5/fygm197n4zg2k5l0shskngr80000gr/T/codex-annotator-capture-60c39fb0-f479-4174-b7ff-c4ab4af716b7.jpg`.
+- Full-view comparison: `/private/tmp/codex-annotator-toolbar-borderless-comparison.jpg`.
+- Focused toolbar comparison: `/private/tmp/codex-annotator-toolbar-borderless-toolbar-comparison-2x.jpg`.
+- Viewport and density: 1280 × 720 CSS pixels at device scale factor 1; source and implementation are both 1280 × 720 JPEGs with no density conversion.
+- State: light appearance, empty screenshot stack, `0 / 0`, Full Screenshot selected, light canvas selected.
 
 ## Findings
 
 - No actionable P0, P1, or P2 differences remain.
-- Fonts and typography: the system UI family is preserved; the identity is reduced to 13px/600 with a 16px line height, and secondary and hint text use quieter 11–12px sizing without truncation or wrapping regressions.
-- Spacing and layout rhythm: the toolbar is reduced from 48px to 44px with tighter padding and group spacing. All icon controls remain 28px and the native selector remains legible.
-- Colors and visual tokens: toolbar, hint, borders, and control fills now use low-contrast neutral surfaces that align with the supplied Codex Browser chrome. The dark selected states remain intentional and reference-aligned.
-- Image quality and asset fidelity: screenshot rendering, crop, scale, and shadow are unchanged; no image or icon assets were replaced.
-- Copy and content: filename, dimensions, annotation instruction, labels, and accessible names are unchanged.
+- Fonts and typography: system UI type, sizes, weights, line heights, truncation, and wrapping are unchanged.
+- Spacing and layout rhythm: the three segmented toolbar groups keep their previous outer footprint. Replacing the removed 1px border with 1px of additional padding prevents any toolbar shift while preserving the 28px controls.
+- Colors and visual tokens: all three groups now rely only on the existing low-contrast control background. The visible outer stroke is removed, while hover, selected, disabled, and focus treatments retain their existing contrast.
+- Image quality and asset fidelity: no screenshot rendering or icon assets changed.
+- Copy and content: filename, dimensions, annotation instructions, labels, and accessible names are unchanged.
 
 ## Interaction and Health Checks
 
-- Verified native multi-file chooser support, ordered PNG/JPEG/WebP ingestion, mixed valid/invalid batches, all-failed batches, the 12-screen boundary, single-file errors, and single-image paste.
-- Browser console log: no errors.
-- Focused comparison was required because the requested change concerns compact toolbar typography, borders, spacing, and control density that are too small to judge confidently in the full view.
+- Confirmed the empty-state toolbar renders all three groups without outlines and retains the existing selected controls.
+- The dependency-free Node suite passes on Node 18, 20, and 22; plugin and skill validators pass.
+- Focused comparison was required because the requested change is a subtle 1px toolbar treatment that is not reliably judged from the full view alone.
 
 ## Comparison History
 
-- Initial comparison: no P0/P1/P2 issues. The revised toolbar was already visibly quieter and integrated more naturally with the Codex Browser reference, so no visual fix loop was required.
+- Initial comparison: no P0/P1/P2 issues. The revised groups are visibly quieter and match the requested background-only treatment without affecting layout.
 
 ## Follow-up Polish
 
-- P3: consider slightly reducing selected-control contrast only if Codex Browser itself changes its active control treatment; current black selected states match the provided reference.
+- None for this scoped change.
 
 ## Final Result
 

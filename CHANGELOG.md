@@ -2,6 +2,12 @@
 
 All notable changes to Codex Screenshot Annotator are documented here.
 
+## Unreleased
+
+### Changed
+
+- Removed the visible outlines from all three toolbar control groups while preserving their neutral backgrounds, dimensions, and interaction states.
+
 ## [0.3.1] - 2026-08-02
 
 ### Added
