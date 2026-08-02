@@ -1,6 +1,6 @@
 {
   "name": "codex-screenshot-annotator",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Capture or open screenshots in Codex Browser and return native visual comments directly to the active task.",
   "author": {
     "name": "Thierry Charbonnel",
