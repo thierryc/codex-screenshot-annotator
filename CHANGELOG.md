@@ -2,6 +2,24 @@
 
 All notable changes to Codex Screenshot Annotator are documented here.
 
+## [0.3.0] - 2026-08-01
+
+### Added
+
+- Review up to 12 screenshots in one vertically scrolling local session.
+- Use a compact numbered dropdown to jump between screens and follow the active screen while scrolling.
+- Append local images with the `+` control, drag and drop, or paste from the pasteboard.
+- Remove the active screen with the `−` control while keeping remaining annotation targets stable.
+
+### Changed
+
+- Fit, full-screenshot, actual-size, and canvas-background controls now apply across the complete screen stack.
+- Plugin guidance and metadata now describe multi-screen review.
+
+### Security and privacy
+
+- Multi-screen sessions remain memory-only with no upload endpoint, persistence, account, analytics, or remote service.
+
 ## [0.2.0] - 2026-07-31
 
 ### Added
@@ -19,3 +37,4 @@ All notable changes to Codex Screenshot Annotator are documented here.
 - Screenshots stay local; the viewer has no upload endpoint, account, analytics, or remote service.
 
 [0.2.0]: https://github.com/thierryc/codex-screenshot-annotator/releases/tag/v0.2.0
+[0.3.0]: https://github.com/thierryc/codex-screenshot-annotator/releases/tag/v0.3.0

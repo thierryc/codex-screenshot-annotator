@@ -42,7 +42,7 @@
       * { box-sizing: border-box; }
       html, body { min-height: 100%; margin: 0; }
       body { background: var(--page); color: var(--text); }
-      button, input { font: inherit; }
+      button, input, select { font: inherit; }
       button, .file-button {
         min-height: 30px;
         border: 1px solid var(--border);
@@ -64,9 +64,13 @@
         color: var(--button-text);
         border-color: var(--button);
       }
-      button:focus-visible, .file-button:focus-within {
+      button:focus-visible, select:focus-visible, .file-button:focus-within {
         outline: 2px solid color-mix(in srgb, var(--focus) 70%, transparent);
         outline-offset: 2px;
+      }
+      button:disabled, select:disabled {
+        opacity: 0.45;
+        cursor: default;
       }
       .file-button input {
         position: absolute;
@@ -124,6 +128,20 @@
         background: var(--button);
         color: var(--button-text);
       }
+      .screen-select {
+        width: 64px;
+        min-height: 28px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--text);
+        padding: 3px 5px;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 20px;
+        cursor: pointer;
+      }
+      .screen-select:hover:not(:disabled) { background: var(--control-hover); }
       .group button.icon-button {
         width: 28px;
         min-width: 28px;
@@ -181,9 +199,12 @@
       .viewport {
         min-height: 0;
         overflow: auto;
-        display: grid;
-        place-items: start center;
         padding: 24px;
+        scroll-padding-block: 24px;
+      }
+      .viewport.is-empty {
+        display: grid;
+        place-items: center;
       }
       .viewport[data-background="light"] { background: #eeeeec; }
       .viewport[data-background="dark"] { background: #27272a; }
@@ -197,37 +218,32 @@
         background-size: 24px 24px;
         background-position: 0 0, 0 12px, 12px -12px, -12px 0;
       }
-      .stage {
-        min-width: min(100%, 440px);
-        min-height: min(60vh, 520px);
+      .screen-stack {
+        min-width: 100%;
+        display: grid;
+        gap: 24px;
+        justify-items: center;
+      }
+      .viewport.is-dragging { outline: 3px dashed var(--focus); outline-offset: -8px; }
+      .screen {
+        width: 100%;
         display: grid;
         place-items: center;
+        scroll-margin-block: 24px;
       }
-      .stage.is-dragging { outline: 3px dashed var(--focus); outline-offset: -8px; }
-      #screenshot {
-        display: none;
+      .screen-image {
+        display: block;
         background: white;
         box-shadow: 0 12px 36px rgba(0, 0, 0, 0.2);
       }
-      #screenshot.is-visible { display: block; }
-      #screenshot[data-size="fit"] { max-width: 100%; height: auto; }
-      .viewport.has-image[data-image-size="fill"] {
-        overflow: hidden;
-        place-items: center;
-      }
-      .viewport.has-image[data-image-size="fill"] .stage {
-        width: 100%;
-        height: 100%;
-        min-width: 0;
-        min-height: 0;
-      }
-      #screenshot[data-size="fill"] {
+      .screen-image[data-size="fit"] { max-width: 100%; height: auto; }
+      .screen-image[data-size="fill"] {
         width: auto;
         height: auto;
         max-width: none;
         max-height: none;
       }
-      #screenshot[data-size="actual"] { max-width: none; width: auto; height: auto; }
+      .screen-image[data-size="actual"] { max-width: none; width: auto; height: auto; }
       .empty {
         max-width: 520px;
         padding: 48px 32px;
@@ -246,6 +262,8 @@
         .identity { width: 100%; }
         .group button { padding-inline: 7px; }
         .viewport { padding: 12px; }
+        .screen { scroll-margin-block: 12px; }
+        .screen-stack { gap: 12px; }
       }
     </style>
   </head>
@@ -254,13 +272,25 @@
       <header class="toolbar">
         <div class="identity">
           <strong id="file-name">No screenshot selected</strong>
-          <span id="dimensions">Choose, drop, or paste one PNG, JPEG, or WebP up to 50 MB</span>
+          <span id="dimensions">Choose, drop, or paste PNG, JPEG, or WebP images up to 50 MB</span>
         </div>
 
-        <label class="file-button" title="Choose a different screenshot">
-          Open screenshot
-          <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" />
-        </label>
+        <div class="group" aria-label="Screens">
+          <select class="screen-select" id="screen-select" aria-label="Jump to screenshot" disabled>
+            <option value="">0 / 0</option>
+          </select>
+          <button class="icon-button" id="add-screen-button" type="button" aria-label="Add screenshot" title="Add screenshot">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14"></path>
+            </svg>
+          </button>
+          <button class="icon-button" id="remove-screen-button" type="button" aria-label="Remove current screenshot" title="Remove current screenshot" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14"></path>
+            </svg>
+          </button>
+          <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+        </div>
 
         <div class="group" aria-label="Image size">
           <button class="icon-button" id="fit-button" type="button" aria-label="Fit screenshot to width" aria-pressed="false" title="Fit screenshot to width">
@@ -311,21 +341,19 @@
         <button class="hint-close-button" id="hint-close-button" type="button" aria-label="Dismiss annotation instructions" title="Dismiss">×</button>
       </p>
 
-      <section id="viewport" class="viewport" data-background="light" data-image-size="fill" aria-label="Screenshot review canvas">
-        <div id="stage" class="stage">
-          <img id="screenshot" data-size="fill" alt="Screenshot under review" />
-          <div id="empty-state" class="empty">
-            <h1>Open one screenshot</h1>
-            <p>
-              Select, drop, or paste a local PNG, JPEG, or WebP with ⌘V or Ctrl+V. The file
-              stays in this browser session; this page has no upload endpoint.
-            </p>
-            <label class="file-button">
-              Choose screenshot
-              <input id="empty-file-input" type="file" accept="image/png,image/jpeg,image/webp" />
-            </label>
-            <div id="status" class="status" role="status" aria-live="polite"></div>
-          </div>
+      <section id="viewport" class="viewport is-empty" data-background="light" data-image-size="fill" aria-label="Screenshot review canvas">
+        <div id="screen-stack" class="screen-stack" hidden></div>
+        <div id="empty-state" class="empty">
+          <h1>Open a screenshot</h1>
+          <p>
+            Select, drop, or paste local PNG, JPEG, or WebP images with ⌘V or Ctrl+V. Images
+            stay in this browser session; this page has no upload endpoint.
+          </p>
+          <label class="file-button">
+            Choose screenshot
+            <input id="empty-file-input" type="file" accept="image/png,image/jpeg,image/webp" />
+          </label>
+          <div id="status" class="status" role="status" aria-live="polite"></div>
         </div>
       </section>
     </main>
@@ -335,42 +363,137 @@
         "use strict";
 
         const MAX_BYTES = 50 * 1024 * 1024;
+        const MAX_SCREENS = 12;
         const SUPPORTED_PASTE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
-        const screenshot = document.getElementById("screenshot");
-        const stage = document.getElementById("stage");
         const viewport = document.getElementById("viewport");
+        const screenStack = document.getElementById("screen-stack");
         const emptyState = document.getElementById("empty-state");
         const status = document.getElementById("status");
         const fileName = document.getElementById("file-name");
         const dimensions = document.getElementById("dimensions");
+        const screenSelect = document.getElementById("screen-select");
+        const addScreenButton = document.getElementById("add-screen-button");
+        const removeScreenButton = document.getElementById("remove-screen-button");
+        const fileInput = document.getElementById("file-input");
+        const emptyFileInput = document.getElementById("empty-file-input");
         const hint = document.querySelector(".hint");
         const hintCloseButton = document.getElementById("hint-close-button");
-        const fileInputs = [
-          document.getElementById("file-input"),
-          document.getElementById("empty-file-input")
-        ];
         const fitButton = document.getElementById("fit-button");
         const fillButton = document.getElementById("fill-button");
         const actualButton = document.getElementById("actual-button");
-        let objectUrl;
-        let currentName = "Screenshot";
+        const screens = [];
+        let activeScreenId;
+        let nextScreenId = 1;
+        let sizeMode = "fill";
+        let scrollFrame;
+        let scrollTargetId;
+        let scrollTargetTimer;
+
+        function activeScreen() {
+          return screens.find((screen) => screen.id === activeScreenId);
+        }
+
+        function reportStatus(message) {
+          status.textContent = message;
+          if (screens.length > 0) dimensions.textContent = message;
+        }
+
+        function clearStatus() {
+          status.textContent = "";
+        }
+
+        function updateIdentity(screen = activeScreen()) {
+          clearStatus();
+          if (!screen) {
+            fileName.textContent = "No screenshot selected";
+            dimensions.textContent = "Choose, drop, or paste PNG, JPEG, or WebP images up to 50 MB";
+            return;
+          }
+
+          fileName.textContent = screen.name;
+          dimensions.textContent = screen.width && screen.height
+            ? `${screen.width} × ${screen.height} pixels`
+            : "Loading image…";
+        }
+
+        function updateScreenControls() {
+          screenSelect.replaceChildren();
+          if (screens.length === 0) {
+            const option = document.createElement("option");
+            option.value = "";
+            option.textContent = "0 / 0";
+            screenSelect.append(option);
+          } else {
+            screens.forEach((screen, index) => {
+              const option = document.createElement("option");
+              option.value = screen.id;
+              option.textContent = `${index + 1} / ${screens.length}`;
+              screenSelect.append(option);
+              screen.element.setAttribute(
+                "aria-label",
+                `Screenshot ${index + 1} of ${screens.length}: ${screen.name}`
+              );
+            });
+            screenSelect.value = activeScreenId || screens[0].id;
+          }
+
+          screenSelect.disabled = screens.length < 2;
+          removeScreenButton.disabled = screens.length === 0;
+          addScreenButton.disabled = screens.length >= MAX_SCREENS;
+          emptyState.hidden = screens.length > 0;
+          screenStack.hidden = screens.length === 0;
+          viewport.classList.toggle("is-empty", screens.length === 0);
+          viewport.classList.toggle("has-image", screens.length > 0);
+        }
+
+        function setActiveScreen(screen, { scroll = false } = {}) {
+          if (!screen || !screens.includes(screen)) return;
+          activeScreenId = screen.id;
+          screenSelect.value = screen.id;
+          updateIdentity(screen);
+
+          if (scroll) {
+            const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "auto"
+              : "smooth";
+            scrollTargetId = screen.id;
+            clearTimeout(scrollTargetTimer);
+            screen.element.scrollIntoView({ behavior, block: "start", inline: "nearest" });
+            if (behavior === "auto") {
+              requestAnimationFrame(finishProgrammaticScroll);
+            } else {
+              scrollTargetTimer = setTimeout(finishProgrammaticScroll, 1500);
+            }
+          }
+        }
+
+        function finishProgrammaticScroll() {
+          if (!scrollTargetId) return;
+          const target = screens.find((screen) => screen.id === scrollTargetId);
+          scrollTargetId = undefined;
+          clearTimeout(scrollTargetTimer);
+          if (target) setActiveScreen(target);
+        }
 
         function syncFillSize() {
-          if (screenshot.dataset.size !== "fill" || !screenshot.naturalWidth) return;
+          if (sizeMode !== "fill") return;
 
           const style = getComputedStyle(viewport);
           const horizontalPadding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
           const verticalPadding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
           const availableWidth = Math.max(1, viewport.clientWidth - horizontalPadding);
           const availableHeight = Math.max(1, viewport.clientHeight - verticalPadding);
-          const scale = Math.min(
-            1,
-            availableWidth / screenshot.naturalWidth,
-            availableHeight / screenshot.naturalHeight
-          );
 
-          screenshot.style.width = `${screenshot.naturalWidth * scale}px`;
-          screenshot.style.height = `${screenshot.naturalHeight * scale}px`;
+          for (const screen of screens) {
+            if (!screen.width || !screen.height) continue;
+            const scale = Math.min(
+              1,
+              availableWidth / screen.width,
+              availableHeight / screen.height
+            );
+            screen.image.style.width = `${screen.width * scale}px`;
+            screen.image.style.height = `${screen.height * scale}px`;
+          }
         }
 
         function imageKind(bytes) {
@@ -390,73 +513,165 @@
         }
 
         function setSize(mode) {
-          screenshot.dataset.size = mode;
+          sizeMode = mode;
           viewport.dataset.imageSize = mode;
           fitButton.setAttribute("aria-pressed", String(mode === "fit"));
           fillButton.setAttribute("aria-pressed", String(mode === "fill"));
           actualButton.setAttribute("aria-pressed", String(mode === "actual"));
-          if (mode === "fill") {
+
+          for (const screen of screens) {
+            screen.image.dataset.size = mode;
+            if (mode !== "fill") {
+              screen.image.style.removeProperty("width");
+              screen.image.style.removeProperty("height");
+            }
+          }
+          if (mode === "fill") syncFillSize();
+        }
+
+        function removeScreenById(id, { scroll = true } = {}) {
+          const index = screens.findIndex((screen) => screen.id === id);
+          if (index < 0) return;
+
+          const [removed] = screens.splice(index, 1);
+          if (scrollTargetId === removed.id) {
+            scrollTargetId = undefined;
+            clearTimeout(scrollTargetTimer);
+          }
+          removed.image.removeAttribute("src");
+          removed.element.remove();
+          if (removed.revokeUrl) URL.revokeObjectURL(removed.url);
+
+          const replacement = screens[index] || screens[index - 1];
+          activeScreenId = replacement && replacement.id;
+          updateScreenControls();
+          if (replacement) {
+            setActiveScreen(replacement, { scroll });
             syncFillSize();
           } else {
-            screenshot.style.removeProperty("width");
-            screenshot.style.removeProperty("height");
+            updateIdentity();
+            addScreenButton.focus();
           }
         }
 
-        function showSource(url, name) {
-          currentName = name || "Screenshot";
-          fileName.textContent = currentName;
-          dimensions.textContent = "Loading image…";
-          status.textContent = "";
-          screenshot.alt = `${currentName} under review`;
-          screenshot.src = url;
+        function appendSource(url, name, { revokeUrl = false } = {}) {
+          if (screens.length >= MAX_SCREENS) {
+            reportStatus(`A review can contain up to ${MAX_SCREENS} screenshots.`);
+            return false;
+          }
+
+          const id = `screen-${nextScreenId}`;
+          nextScreenId += 1;
+          const element = document.createElement("section");
+          element.className = "screen";
+          element.id = id;
+          element.setAttribute("role", "group");
+
+          const image = document.createElement("img");
+          image.className = "screen-image";
+          image.id = `${id}-image`;
+          image.dataset.size = sizeMode;
+          image.alt = `${name || "Screenshot"} under review`;
+          element.append(image);
+
+          const screen = {
+            element,
+            height: 0,
+            id,
+            image,
+            name: name || "Screenshot",
+            revokeUrl,
+            url,
+            width: 0
+          };
+
+          image.addEventListener("load", () => {
+            screen.width = image.naturalWidth;
+            screen.height = image.naturalHeight;
+            syncFillSize();
+            requestAnimationFrame(() => setActiveScreen(screen, { scroll: true }));
+          }, { once: true });
+
+          image.addEventListener("error", () => {
+            removeScreenById(screen.id, { scroll: false });
+            reportStatus(`Could not display ${screen.name}. Choose another screenshot.`);
+          }, { once: true });
+
+          screens.push(screen);
+          screenStack.append(element);
+          activeScreenId = screen.id;
+          updateScreenControls();
+          setActiveScreen(screen);
+          image.src = url;
+          return true;
         }
 
-        async function openFile(file, fallbackName = "Screenshot") {
+        async function appendFile(file, fallbackName = "Screenshot") {
           if (!file) return;
+          if (screens.length >= MAX_SCREENS) {
+            reportStatus(`A review can contain up to ${MAX_SCREENS} screenshots.`);
+            return;
+          }
           if (file.size === 0) {
-            status.textContent = "The selected file is empty.";
+            reportStatus("The selected file is empty.");
             return;
           }
           if (file.size > MAX_BYTES) {
-            status.textContent = "The selected file exceeds the 50 MB limit.";
+            reportStatus("The selected file exceeds the 50 MB limit.");
             return;
           }
 
           const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
           if (!imageKind(header)) {
-            status.textContent = "Choose a PNG, JPEG, or WebP image.";
+            reportStatus("Choose a PNG, JPEG, or WebP image.");
             return;
           }
 
-          if (objectUrl) URL.revokeObjectURL(objectUrl);
-          objectUrl = URL.createObjectURL(file);
+          const url = URL.createObjectURL(file);
           const suppliedName = typeof file.name === "string" ? file.name.trim() : "";
-          showSource(objectUrl, suppliedName || fallbackName);
+          if (!appendSource(url, suppliedName || fallbackName, { revokeUrl: true })) {
+            URL.revokeObjectURL(url);
+          }
         }
 
-        screenshot.addEventListener("load", () => {
-          emptyState.hidden = true;
-          screenshot.classList.add("is-visible");
-          viewport.classList.add("has-image");
-          dimensions.textContent = `${screenshot.naturalWidth} × ${screenshot.naturalHeight} pixels`;
-          setSize("fill");
-        });
+        function scheduleActiveScreenUpdate() {
+          if (scrollFrame || scrollTargetId || screens.length === 0) return;
+          scrollFrame = requestAnimationFrame(() => {
+            scrollFrame = undefined;
+            const viewportRect = viewport.getBoundingClientRect();
+            const viewportCenter = viewportRect.top + (viewport.clientHeight / 2);
+            let closest = screens[0];
+            let closestDistance = Number.POSITIVE_INFINITY;
 
-        screenshot.addEventListener("error", () => {
-          screenshot.classList.remove("is-visible");
-          viewport.classList.remove("has-image");
-          emptyState.hidden = false;
-          dimensions.textContent = "Choose, drop, or paste one PNG, JPEG, or WebP up to 50 MB";
-          status.textContent = `Could not display ${currentName}. Choose another screenshot.`;
-        });
+            for (const screen of screens) {
+              const rect = screen.element.getBoundingClientRect();
+              const distance = Math.abs(rect.top + (rect.height / 2) - viewportCenter);
+              if (distance < closestDistance) {
+                closest = screen;
+                closestDistance = distance;
+              }
+            }
+            if (closest.id !== activeScreenId) setActiveScreen(closest);
+          });
+        }
 
-        for (const input of fileInputs) {
+        for (const input of [fileInput, emptyFileInput]) {
           input.addEventListener("change", () => {
-            void openFile(input.files && input.files[0]);
+            void appendFile(input.files && input.files[0]);
             input.value = "";
           });
         }
+
+        addScreenButton.addEventListener("click", () => fileInput.click());
+        removeScreenButton.addEventListener("click", () => {
+          if (activeScreenId) removeScreenById(activeScreenId);
+        });
+        screenSelect.addEventListener("change", () => {
+          const screen = screens.find((item) => item.id === screenSelect.value);
+          if (screen) setActiveScreen(screen, { scroll: true });
+        });
+        viewport.addEventListener("scroll", scheduleActiveScreenUpdate, { passive: true });
+        viewport.addEventListener("scrollend", finishProgrammaticScroll);
 
         fitButton.addEventListener("click", () => setSize("fit"));
         fillButton.addEventListener("click", () => setSize("fill"));
@@ -466,9 +681,15 @@
         });
 
         if (typeof ResizeObserver === "function") {
-          new ResizeObserver(syncFillSize).observe(viewport);
+          new ResizeObserver(() => {
+            syncFillSize();
+            scheduleActiveScreenUpdate();
+          }).observe(viewport);
         } else {
-          window.addEventListener("resize", syncFillSize);
+          window.addEventListener("resize", () => {
+            syncFillSize();
+            scheduleActiveScreenUpdate();
+          });
         }
 
         for (const button of document.querySelectorAll("[data-background-choice]")) {
@@ -482,19 +703,19 @@
         }
 
         for (const eventName of ["dragenter", "dragover"]) {
-          stage.addEventListener(eventName, (event) => {
+          viewport.addEventListener(eventName, (event) => {
             event.preventDefault();
-            stage.classList.add("is-dragging");
+            viewport.classList.add("is-dragging");
           });
         }
         for (const eventName of ["dragleave", "drop"]) {
-          stage.addEventListener(eventName, (event) => {
+          viewport.addEventListener(eventName, (event) => {
             event.preventDefault();
-            stage.classList.remove("is-dragging");
+            viewport.classList.remove("is-dragging");
           });
         }
-        stage.addEventListener("drop", (event) => {
-          void openFile(event.dataTransfer && event.dataTransfer.files[0]);
+        viewport.addEventListener("drop", (event) => {
+          void appendFile(event.dataTransfer && event.dataTransfer.files[0]);
         });
 
         document.addEventListener("paste", (event) => {
@@ -510,16 +731,24 @@
           if (!file) return;
 
           event.preventDefault();
-          void openFile(file, "Pasted screenshot");
+          void appendFile(file, "Pasted screenshot");
         });
 
+        updateScreenControls();
+        updateIdentity();
         const params = new URLSearchParams(location.search);
         if (location.protocol === "http:" && params.get("source") === "local") {
-          showSource(new URL("image", location.href).href, params.get("name") || "Screenshot");
+          appendSource(
+            new URL("image", location.href).href,
+            params.get("name") || "Screenshot"
+          );
         }
 
         window.addEventListener("beforeunload", () => {
-          if (objectUrl) URL.revokeObjectURL(objectUrl);
+          clearTimeout(scrollTargetTimer);
+          for (const screen of screens) {
+            if (screen.revokeUrl) URL.revokeObjectURL(screen.url);
+          }
         });
       })();
     </script>

@@ -1,6 +1,6 @@
 ---
 name: annotate-screenshot
-description: Capture an explicitly identified in-app Browser tab or open one local PNG, JPEG, or WebP screenshot in the built-in Codex Browser so the user can leave native element or area comments that return directly to the active task. Use when the user asks Codex to capture the current or mentioned Browser tab for annotation, or wants to annotate, mark up, visually review, or give spatial feedback on a screenshot. Requires the OpenAI Browser plugin in the ChatGPT desktop app.
+description: Capture an explicitly identified in-app Browser tab or open local PNG, JPEG, or WebP screenshots in the built-in Codex Browser so the user can review up to 12 screens and return native element or area comments directly to the active task. Use when the user asks Codex to capture the current or mentioned Browser tab for annotation, or wants to annotate, mark up, visually review, or give spatial feedback on screenshots. Requires the OpenAI Browser plugin in the ChatGPT desktop app.
 ---
 
 # Annotate Screenshot
@@ -14,7 +14,7 @@ translate Browser comments into another format.
 1. Confirm that the in-app Browser skill is available. If it is unavailable,
    stop and tell the user to install **Browser** from the Plugins Directory.
    Do not substitute another browser.
-2. Choose exactly one source:
+2. Choose exactly one initial source:
    - Use a local PNG, JPEG, or WebP path only when it is genuinely available.
      Never invent a path for a conversation attachment.
    - When the user explicitly asks to capture an in-app Browser tab, follow the
@@ -57,9 +57,12 @@ translate Browser comments into another format.
    after this line appears because the server has loaded the image into memory.
 3. Open the exact URL in a new in-app Browser tab. Do not navigate the captured
    source tab away.
-4. Tell the user to turn on **Annotation mode**, click an element or drag over
-   an area, save each comment, then send “Address these browser comments” in
-   the current task.
+4. Tell the user that the viewer can hold up to 12 screens. They can use `+`,
+   drag and drop, or paste from the pasteboard to append local images, use the
+   numbered dropdown to jump between screens, and use `−` to remove the active
+   screen. Then tell them to turn on **Annotation mode**, click an element or
+   drag over an area, save each comment, and send “Address these browser
+   comments” in the current task.
 
 ## Complete the handoff
 
@@ -80,8 +83,9 @@ process before reporting the error.
   blocks user-opened local pages, explain that Node.js is required.
 - If the launcher rejects a missing, unsupported, empty, or oversized file,
   report the exact error and offer the manual picker. Do not weaken validation.
-- Review exactly one screenshot per viewer session. Start another session for
-  another screenshot.
+- Start a viewer with at most one agent-supplied screenshot. The user may append
+  local images in the viewer, up to 12 screens total; additional Browser-tab
+  captures still require a new review session.
 - Agent capture supports in-app Browser page content only. Visible viewport is
   the default; full page requires an explicit request.
 - The viewer has no upload endpoint or external network dependency. Submitting
