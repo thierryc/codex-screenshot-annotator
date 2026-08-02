@@ -7,6 +7,7 @@ All notable changes to Codex Screenshot Annotator are documented here.
 ### Changed
 
 - Removed the visible outlines from all three toolbar control groups while preserving their neutral backgrounds, dimensions, and interaction states.
+- Set the toolbar and annotation hint surface to pure white in light appearance and `#181818` in dark appearance.
 
 ## [0.3.1] - 2026-08-02
 

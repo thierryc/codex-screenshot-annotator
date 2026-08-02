@@ -172,7 +172,8 @@ test("serves only a tokenized viewer over localhost", async (t) => {
   assert.match(page.body.toString("utf8"), /aria-label="Fit screenshot to width"/);
   assert.match(page.body.toString("utf8"), /aria-label="Show the full screenshot"/);
   assert.match(page.body.toString("utf8"), /aria-label="Show screenshot at actual size"/);
-  assert.match(page.body.toString("utf8"), /--toolbar: #fbfbfc/);
+  assert.match(page.body.toString("utf8"), /--toolbar: #ffffff/);
+  assert.match(page.body.toString("utf8"), /--toolbar: #181818/);
   assert.match(page.body.toString("utf8"), /min-height: 44px/);
   assert.match(page.body.toString("utf8"), /\.group\s*\{[^}]*padding: 2px;[^}]*border: 0;/s);
   assert.match(page.body.toString("utf8"), /hint\.hidden = true/);
