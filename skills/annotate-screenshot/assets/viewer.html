@@ -23,6 +23,7 @@
         --control-hover: rgba(24, 24, 27, 0.075);
         --button: #2f2f2f;
         --button-text: #ffffff;
+        --icon-muted: #8e8f90;
         --focus: #2563eb;
       }
 
@@ -38,6 +39,7 @@
           --control-hover: rgba(255, 255, 255, 0.09);
           --button: #fafafa;
           --button-text: #18181b;
+          --icon-muted: #8b8b8b;
         }
       }
 
@@ -127,6 +129,7 @@
         background: transparent;
       }
       .group button:hover { background: var(--control-hover); border-color: transparent; }
+      .group button.icon-button:not([aria-pressed="true"]) { color: var(--icon-muted); }
       .group button[aria-pressed="true"] {
         background: var(--button);
         color: var(--button-text);
