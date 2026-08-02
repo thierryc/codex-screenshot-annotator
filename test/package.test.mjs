@@ -14,7 +14,7 @@ test("publishes a complete skills-only plugin manifest", async () => {
   const manifest = await json(".codex-plugin/plugin.json");
 
   assert.equal(manifest.name, "codex-screenshot-annotator");
-  assert.equal(manifest.version, "0.3.1");
+  assert.equal(manifest.version, "0.3.2");
   assert.equal(manifest.license, "MIT");
   assert.equal(manifest.author.name, "Thierry Charbonnel");
   assert.equal(manifest.author.url, "https://github.com/thierryc");
@@ -51,7 +51,7 @@ test("exposes the tagged release from the LitSquare marketplace", async () => {
       source: {
         source: "url",
         url: "https://github.com/thierryc/codex-screenshot-annotator.git",
-        ref: "v0.3.1"
+        ref: "v0.3.2"
       },
       policy: {
         installation: "AVAILABLE",
