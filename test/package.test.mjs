@@ -14,7 +14,7 @@ test("publishes a complete skills-only plugin manifest", async () => {
   const manifest = await json(".codex-plugin/plugin.json");
 
   assert.equal(manifest.name, "codex-screenshot-annotator");
-  assert.equal(manifest.version, "0.3.0");
+  assert.equal(manifest.version, "0.3.1");
   assert.equal(manifest.license, "MIT");
   assert.equal(manifest.author.name, "Thierry Charbonnel");
   assert.equal(manifest.author.url, "https://github.com/thierryc");
@@ -51,7 +51,7 @@ test("exposes the tagged release from the LitSquare marketplace", async () => {
       source: {
         source: "url",
         url: "https://github.com/thierryc/codex-screenshot-annotator.git",
-        ref: "v0.3.0"
+        ref: "v0.3.1"
       },
       policy: {
         installation: "AVAILABLE",
@@ -71,5 +71,7 @@ test("documents install, update, and uninstall commands", async () => {
   assert.match(readme, /codex plugin remove codex-screenshot-annotator@litsquare/);
   assert.match(readme, /Address these browser comments\./);
   assert.match(readme, /A review session can hold up to 12 screenshots/);
-  assert.match(readme, /Paste an image with `⌘V` or `Ctrl\+V`/);
+  assert.match(readme, /choose and append one or more local PNG/);
+  assert.match(readme, /Drop one or more images onto the canvas/);
+  assert.match(readme, /paste one image with `⌘V` or `Ctrl\+V`/);
 });

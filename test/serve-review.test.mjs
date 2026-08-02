@@ -144,8 +144,16 @@ test("serves only a tokenized viewer over localhost", async (t) => {
   assert.match(page.body.toString("utf8"), /aria-label="Jump to screenshot"/);
   assert.match(page.body.toString("utf8"), /aria-label="Add screenshot"/);
   assert.match(page.body.toString("utf8"), /aria-label="Remove current screenshot"/);
+  assert.match(page.body.toString("utf8"), /id="file-input"[^>]*multiple/);
+  assert.match(page.body.toString("utf8"), /id="empty-file-input"[^>]*multiple/);
   assert.match(page.body.toString("utf8"), /const MAX_SCREENS = 12/);
   assert.match(page.body.toString("utf8"), /function appendSource\(/);
+  assert.match(page.body.toString("utf8"), /async function appendFiles\(/);
+  assert.match(page.body.toString("utf8"), /function enqueueFiles\(/);
+  assert.match(page.body.toString("utf8"), /Array\.from\(fileList \|\| \[\]\)/);
+  assert.match(page.body.toString("utf8"), /enqueueFiles\(event\.dataTransfer && event\.dataTransfer\.files\)/);
+  assert.match(page.body.toString("utf8"), /Added \$\{added\} \$\{screenshotLabel\}/);
+  assert.match(page.body.toString("utf8"), /No screenshots added; skipped/);
   assert.match(page.body.toString("utf8"), /function removeScreenById\(/);
   assert.match(page.body.toString("utf8"), /function scheduleActiveScreenUpdate\(/);
   assert.match(page.body.toString("utf8"), /scrollIntoView/);
@@ -164,6 +172,8 @@ test("serves only a tokenized viewer over localhost", async (t) => {
   assert.match(page.body.toString("utf8"), /aria-label="Fit screenshot to width"/);
   assert.match(page.body.toString("utf8"), /aria-label="Show the full screenshot"/);
   assert.match(page.body.toString("utf8"), /aria-label="Show screenshot at actual size"/);
+  assert.match(page.body.toString("utf8"), /--toolbar: #fbfbfc/);
+  assert.match(page.body.toString("utf8"), /min-height: 44px/);
   assert.match(page.body.toString("utf8"), /hint\.hidden = true/);
 
   const head = await rawRequest(review.url, { method: "HEAD" });

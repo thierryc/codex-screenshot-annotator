@@ -15,11 +15,12 @@
         font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         --page: #f5f5f4;
         --surface: #ffffff;
+        --toolbar: #fbfbfc;
         --text: #18181b;
         --muted: #6b6b70;
-        --border: #dedee3;
-        --control: #f4f4f5;
-        --control-hover: #e9e9ec;
+        --border: rgba(24, 24, 27, 0.12);
+        --control: rgba(24, 24, 27, 0.035);
+        --control-hover: rgba(24, 24, 27, 0.075);
         --button: #2f2f2f;
         --button-text: #ffffff;
         --focus: #2563eb;
@@ -29,11 +30,12 @@
         :root {
           --page: #18181b;
           --surface: #27272a;
+          --toolbar: #242427;
           --text: #fafafa;
           --muted: #a1a1aa;
-          --border: #52525b;
-          --control: #343437;
-          --control-hover: #45454a;
+          --border: rgba(255, 255, 255, 0.14);
+          --control: rgba(255, 255, 255, 0.045);
+          --control-hover: rgba(255, 255, 255, 0.09);
           --button: #fafafa;
           --button-text: #18181b;
         }
@@ -91,29 +93,30 @@
       .toolbar {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 5px;
         flex-wrap: wrap;
-        min-height: 48px;
-        padding: 8px 12px;
-        background: var(--surface);
+        min-height: 44px;
+        padding: 6px 10px;
+        background: var(--toolbar);
         border-bottom: 1px solid var(--border);
       }
-      .identity { min-width: 220px; margin-right: auto; }
+      .identity { min-width: 200px; margin-right: auto; }
       .identity strong, .identity span { display: block; }
       .identity strong {
         overflow: hidden;
-        font-size: 14px;
-        line-height: 18px;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 16px;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      .identity span { color: var(--muted); font-size: 11px; line-height: 16px; }
+      .identity span { color: var(--muted); font-size: 11px; line-height: 14px; }
       .group {
         display: flex;
-        gap: 1px;
-        padding: 2px;
+        gap: 0;
+        padding: 1px;
         border: 1px solid var(--border);
-        border-radius: 10px;
+        border-radius: 9px;
         background: var(--control);
       }
       .group button {
@@ -129,14 +132,14 @@
         color: var(--button-text);
       }
       .screen-select {
-        width: 64px;
+        width: 62px;
         min-height: 28px;
         border: 0;
         border-radius: 7px;
         background: transparent;
         color: var(--text);
         padding: 3px 5px;
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 500;
         line-height: 20px;
         cursor: pointer;
@@ -163,16 +166,17 @@
       }
       .hint {
         margin: 0;
-        padding: 8px 12px;
+        padding: 7px 10px;
         display: flex;
         align-items: center;
         gap: 12px;
-        color: var(--text);
-        background: color-mix(in srgb, var(--focus) 8%, var(--surface));
+        color: var(--muted);
+        background: var(--toolbar);
         border-bottom: 1px solid var(--border);
-        font-size: 13px;
-        line-height: 18px;
+        font-size: 12px;
+        line-height: 17px;
       }
+      .hint strong { color: var(--text); font-weight: 600; }
       .hint-text { min-width: 0; }
       .hint-close-button {
         width: 28px;
@@ -289,7 +293,7 @@
               <path d="M5 12h14"></path>
             </svg>
           </button>
-          <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+          <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
         </div>
 
         <div class="group" aria-label="Image size">
@@ -351,7 +355,7 @@
           </p>
           <label class="file-button">
             Choose screenshot
-            <input id="empty-file-input" type="file" accept="image/png,image/jpeg,image/webp" />
+            <input id="empty-file-input" type="file" accept="image/png,image/jpeg,image/webp" multiple />
           </label>
           <div id="status" class="status" role="status" aria-live="polite"></div>
         </div>
@@ -388,6 +392,8 @@
         let scrollFrame;
         let scrollTargetId;
         let scrollTargetTimer;
+        let batchInProgress = false;
+        let ingestionQueue = Promise.resolve();
 
         function activeScreen() {
           return screens.find((screen) => screen.id === activeScreenId);
@@ -446,11 +452,11 @@
           viewport.classList.toggle("has-image", screens.length > 0);
         }
 
-        function setActiveScreen(screen, { scroll = false } = {}) {
+        function setActiveScreen(screen, { scroll = false, preserveStatus = false } = {}) {
           if (!screen || !screens.includes(screen)) return;
           activeScreenId = screen.id;
           screenSelect.value = screen.id;
-          updateIdentity(screen);
+          if (!preserveStatus) updateIdentity(screen);
 
           if (scroll) {
             const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -472,7 +478,9 @@
           const target = screens.find((screen) => screen.id === scrollTargetId);
           scrollTargetId = undefined;
           clearTimeout(scrollTargetTimer);
-          if (target) setActiveScreen(target);
+          if (target) {
+            setActiveScreen(target, { preserveStatus: Boolean(status.textContent) });
+          }
         }
 
         function syncFillSize() {
@@ -534,6 +542,7 @@
           if (index < 0) return;
 
           const [removed] = screens.splice(index, 1);
+          const removedWasActive = removed.id === activeScreenId;
           if (scrollTargetId === removed.id) {
             scrollTargetId = undefined;
             clearTimeout(scrollTargetTimer);
@@ -542,22 +551,34 @@
           removed.element.remove();
           if (removed.revokeUrl) URL.revokeObjectURL(removed.url);
 
-          const replacement = screens[index] || screens[index - 1];
-          activeScreenId = replacement && replacement.id;
-          updateScreenControls();
-          if (replacement) {
-            setActiveScreen(replacement, { scroll });
-            syncFillSize();
+          if (removedWasActive) {
+            const replacement = screens[index] || screens[index - 1];
+            activeScreenId = replacement && replacement.id;
+            updateScreenControls();
+            if (replacement) {
+              setActiveScreen(replacement, { scroll });
+              syncFillSize();
+            } else {
+              updateIdentity();
+              addScreenButton.focus();
+            }
           } else {
-            updateIdentity();
-            addScreenButton.focus();
+            updateScreenControls();
+            updateIdentity(activeScreen());
+            syncFillSize();
           }
         }
 
-        function appendSource(url, name, { revokeUrl = false } = {}) {
+        function appendSource(
+          url,
+          name,
+          { revokeUrl = false, activate = true, reportError = true } = {}
+        ) {
           if (screens.length >= MAX_SCREENS) {
-            reportStatus(`A review can contain up to ${MAX_SCREENS} screenshots.`);
-            return false;
+            if (reportError) {
+              reportStatus(`A review can contain up to ${MAX_SCREENS} screenshots.`);
+            }
+            return undefined;
           }
 
           const id = `screen-${nextScreenId}`;
@@ -574,11 +595,16 @@
           image.alt = `${name || "Screenshot"} under review`;
           element.append(image);
 
+          let resolveLoaded;
+          const loaded = new Promise((resolve) => {
+            resolveLoaded = resolve;
+          });
           const screen = {
             element,
             height: 0,
             id,
             image,
+            loaded,
             name: name || "Screenshot",
             revokeUrl,
             url,
@@ -589,53 +615,147 @@
             screen.width = image.naturalWidth;
             screen.height = image.naturalHeight;
             syncFillSize();
-            requestAnimationFrame(() => setActiveScreen(screen, { scroll: true }));
+            if (activate) {
+              requestAnimationFrame(() => setActiveScreen(screen, { scroll: true }));
+            }
+            resolveLoaded(true);
           }, { once: true });
 
           image.addEventListener("error", () => {
             removeScreenById(screen.id, { scroll: false });
-            reportStatus(`Could not display ${screen.name}. Choose another screenshot.`);
+            if (reportError) {
+              reportStatus(`Could not display ${screen.name}. Choose another screenshot.`);
+            }
+            resolveLoaded(false);
           }, { once: true });
 
           screens.push(screen);
           screenStack.append(element);
-          activeScreenId = screen.id;
-          updateScreenControls();
-          setActiveScreen(screen);
+          if (activate) {
+            activeScreenId = screen.id;
+            updateScreenControls();
+            setActiveScreen(screen);
+          } else {
+            updateScreenControls();
+          }
           image.src = url;
-          return true;
+          return screen;
         }
 
-        async function appendFile(file, fallbackName = "Screenshot") {
-          if (!file) return;
+        async function appendFile(
+          file,
+          fallbackName = "Screenshot",
+          { activate = true, reportError = true } = {}
+        ) {
+          if (!file) return { added: false, message: "Choose a screenshot." };
           if (screens.length >= MAX_SCREENS) {
-            reportStatus(`A review can contain up to ${MAX_SCREENS} screenshots.`);
-            return;
+            return {
+              added: false,
+              message: `A review can contain up to ${MAX_SCREENS} screenshots.`
+            };
           }
           if (file.size === 0) {
-            reportStatus("The selected file is empty.");
-            return;
+            return { added: false, message: "The selected file is empty." };
           }
           if (file.size > MAX_BYTES) {
-            reportStatus("The selected file exceeds the 50 MB limit.");
-            return;
+            return { added: false, message: "The selected file exceeds the 50 MB limit." };
           }
 
-          const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+          let header;
+          try {
+            header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+          } catch {
+            return { added: false, message: "Could not read the selected file." };
+          }
           if (!imageKind(header)) {
-            reportStatus("Choose a PNG, JPEG, or WebP image.");
-            return;
+            return { added: false, message: "Choose a PNG, JPEG, or WebP image." };
           }
 
           const url = URL.createObjectURL(file);
           const suppliedName = typeof file.name === "string" ? file.name.trim() : "";
-          if (!appendSource(url, suppliedName || fallbackName, { revokeUrl: true })) {
+          const screen = appendSource(url, suppliedName || fallbackName, {
+            activate,
+            reportError,
+            revokeUrl: true
+          });
+          if (!screen) {
             URL.revokeObjectURL(url);
+            return {
+              added: false,
+              message: `A review can contain up to ${MAX_SCREENS} screenshots.`
+            };
+          }
+          return { added: true, screen };
+        }
+
+        async function appendFiles(fileList, fallbackName = "Screenshot") {
+          const files = Array.from(fileList || []);
+          if (files.length === 0) return;
+
+          if (files.length === 1) {
+            const result = await appendFile(files[0], fallbackName);
+            if (!result.added) {
+              reportStatus(result.message);
+              return;
+            }
+            await result.screen.loaded;
+            return;
+          }
+
+          const pendingScreens = [];
+          let skipped = 0;
+          batchInProgress = true;
+          try {
+            for (const file of files) {
+              const result = await appendFile(file, fallbackName, {
+                activate: false,
+                reportError: false
+              });
+              if (result.added) {
+                pendingScreens.push(result.screen);
+              } else {
+                skipped += 1;
+              }
+            }
+
+            const loaded = await Promise.all(
+              pendingScreens.map((screen) => screen.loaded)
+            );
+            const addedScreens = pendingScreens.filter((screen, index) => (
+              loaded[index] && screens.includes(screen)
+            ));
+            skipped += pendingScreens.length - addedScreens.length;
+
+            const lastAdded = addedScreens[addedScreens.length - 1];
+            if (lastAdded) setActiveScreen(lastAdded, { scroll: true });
+
+            const added = addedScreens.length;
+            const screenshotLabel = added === 1 ? "screenshot" : "screenshots";
+            const fileLabel = skipped === 1 ? "file" : "files";
+            if (added > 0 && skipped === 0) {
+              reportStatus(`Added ${added} ${screenshotLabel}.`);
+            } else if (added > 0) {
+              reportStatus(`Added ${added} ${screenshotLabel}; skipped ${skipped} ${fileLabel}.`);
+            } else {
+              reportStatus(`No screenshots added; skipped ${skipped} ${fileLabel}.`);
+            }
+          } finally {
+            batchInProgress = false;
           }
         }
 
+        function enqueueFiles(fileList, fallbackName = "Screenshot") {
+          const files = Array.from(fileList || []);
+          if (files.length === 0) return;
+          ingestionQueue = ingestionQueue
+            .then(() => appendFiles(files, fallbackName))
+            .catch(() => {
+              reportStatus("Could not add the selected images.");
+            });
+        }
+
         function scheduleActiveScreenUpdate() {
-          if (scrollFrame || scrollTargetId || screens.length === 0) return;
+          if (scrollFrame || scrollTargetId || batchInProgress || screens.length === 0) return;
           scrollFrame = requestAnimationFrame(() => {
             scrollFrame = undefined;
             const viewportRect = viewport.getBoundingClientRect();
@@ -657,7 +777,7 @@
 
         for (const input of [fileInput, emptyFileInput]) {
           input.addEventListener("change", () => {
-            void appendFile(input.files && input.files[0]);
+            enqueueFiles(input.files);
             input.value = "";
           });
         }
@@ -715,7 +835,7 @@
           });
         }
         viewport.addEventListener("drop", (event) => {
-          void appendFile(event.dataTransfer && event.dataTransfer.files[0]);
+          enqueueFiles(event.dataTransfer && event.dataTransfer.files);
         });
 
         document.addEventListener("paste", (event) => {
@@ -731,7 +851,7 @@
           if (!file) return;
 
           event.preventDefault();
-          void appendFile(file, "Pasted screenshot");
+          enqueueFiles([file], "Pasted screenshot");
         });
 
         updateScreenControls();

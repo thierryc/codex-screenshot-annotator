@@ -43,14 +43,14 @@ Ask Codex to open one PNG, JPEG, or WebP file:
 Use Codex Screenshot Annotator to open ./screenshots/homepage.png.
 ```
 
-The viewer also accepts a file from its picker, drag and drop, or paste from the macOS pasteboard. If a screenshot exists only as a conversation attachment, Codex opens the viewer without an image so you can choose, drop, or paste the local file.
+The viewer also accepts one or more files from its picker or drag and drop, plus one image at a time from the macOS pasteboard. If a screenshot exists only as a conversation attachment, Codex opens the viewer without an image so you can choose, drop, or paste the local file.
 
 ### Review multiple screens
 
 A review session can hold up to 12 screenshots. The toolbar stays deliberately compact:
 
-- Use `+` to choose and append one local PNG, JPEG, or WebP image.
-- Paste an image with `⌘V` or `Ctrl+V`, or drop one onto the canvas, to append it.
+- Use `+` to choose and append one or more local PNG, JPEG, or WebP images.
+- Drop one or more images onto the canvas to append them, or paste one image with `⌘V` or `Ctrl+V`.
 - Use the numbered dropdown to jump to a screen; natural scrolling keeps the number synchronized.
 - Use `−` to remove the active screen.
 
