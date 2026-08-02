@@ -57,12 +57,12 @@ translate Browser comments into another format.
    after this line appears because the server has loaded the image into memory.
 3. Open the exact URL in a new in-app Browser tab. Do not navigate the captured
    source tab away.
-4. Tell the user that the viewer can hold up to 12 screens. They can use `+`,
-   drag and drop, or paste from the pasteboard to append local images, use the
-   numbered dropdown to jump between screens, and use `−` to remove the active
-   screen. Then tell them to turn on **Annotation mode**, click an element or
-   drag over an area, save each comment, and send “Address these browser
-   comments” in the current task.
+4. Tell the user that the viewer can hold up to 12 screens. They can use `+` or
+   drag and drop to append one or more local images at a time, paste one image
+   from the pasteboard, use the numbered dropdown to jump between screens, and
+   use `−` to remove the active screen. Then tell them to turn on **Annotation
+   mode**, click an element or drag over an area, save each comment, and send
+   “Address these browser comments” in the current task.
 
 ## Complete the handoff
 

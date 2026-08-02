@@ -2,6 +2,18 @@
 
 All notable changes to Codex Screenshot Annotator are documented here.
 
+## [0.3.1] - 2026-08-02
+
+### Added
+
+- Select multiple PNG, JPEG, or WebP images in either native picker and append them in source order.
+- Append multiple images from one drag-and-drop operation with per-file validation and a concise result summary.
+
+### Changed
+
+- The review toolbar and annotation hint now use quieter type, spacing, borders, and neutral surfaces that blend more naturally with Codex Browser chrome.
+- Batch ingestion activates and scrolls to the last successfully added screenshot once, without disturbing existing annotation targets.
+
 ## [0.3.0] - 2026-08-01
 
 ### Added
@@ -38,3 +50,4 @@ All notable changes to Codex Screenshot Annotator are documented here.
 
 [0.2.0]: https://github.com/thierryc/codex-screenshot-annotator/releases/tag/v0.2.0
 [0.3.0]: https://github.com/thierryc/codex-screenshot-annotator/releases/tag/v0.3.0
+[0.3.1]: https://github.com/thierryc/codex-screenshot-annotator/releases/tag/v0.3.1
