@@ -2,6 +2,30 @@
 
 All notable changes to Codex Screenshot Annotator are documented here.
 
+## [0.3.3] - 2026-08-04
+
+### Added
+
+- Preload up to 12 ordered local screenshots through repeated `--image`
+  arguments and reconstruct the complete review whenever its durable URL is
+  reopened.
+- Verify the expected screen count, screen names, Browser visibility, and
+  Codex-panel handoff before reporting that a review is open.
+
+### Changed
+
+- Preserve completed review tabs as Browser `deliverable` output instead of an
+  in-progress `handoff`.
+- Treat localhost `EPERM` errors as sandbox-permission failures with an exact
+  retry path and explicit cleanup when launch or panel presentation fails.
+
+### Fixed
+
+- Prevent Codex from claiming that a screenshot review is visible when only
+  background navigation succeeded or when a released tab no longer exists.
+- Prevent additional preloaded screenshots from disappearing when a review tab
+  must be recreated.
+
 ## [0.3.2] - 2026-08-02
 
 ### Changed
@@ -59,4 +83,5 @@ All notable changes to Codex Screenshot Annotator are documented here.
 [0.2.0]: https://github.com/thierryc/codex-screenshot-annotator/releases/tag/v0.2.0
 [0.3.0]: https://github.com/thierryc/codex-screenshot-annotator/releases/tag/v0.3.0
 [0.3.1]: https://github.com/thierryc/codex-screenshot-annotator/releases/tag/v0.3.1
+[0.3.3]: https://github.com/thierryc/codex-screenshot-annotator/releases/tag/v0.3.3
 [0.3.2]: https://github.com/thierryc/codex-screenshot-annotator/releases/tag/v0.3.2

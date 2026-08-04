@@ -8,8 +8,10 @@ import { once } from "node:events";
 
 import {
   MAX_IMAGE_BYTES,
+  MAX_REVIEW_IMAGES,
   detectImageMime,
   loadReviewImage,
+  normalizeReviewImagePaths,
   parseCliArgs,
   startReviewServer
 } from "../skills/annotate-screenshot/scripts/serve-review.mjs";
@@ -47,17 +49,52 @@ function rawRequest(url, options = {}) {
 }
 
 test("parses the documented CLI and rejects unknown arguments", () => {
-  assert.deepEqual(parseCliArgs([]), { help: false, imagePath: undefined });
+  assert.deepEqual(parseCliArgs([]), { help: false, imagePaths: [] });
   assert.deepEqual(parseCliArgs(["--image", "screen.png"]), {
     help: false,
-    imagePath: "screen.png"
+    imagePaths: ["screen.png"]
   });
-  assert.deepEqual(parseCliArgs(["--help"]), { help: true, imagePath: undefined });
+  assert.deepEqual(
+    parseCliArgs(["--image", "one.png", "--image", "two.jpg"]),
+    { help: false, imagePaths: ["one.png", "two.jpg"] }
+  );
+  assert.deepEqual(parseCliArgs(["--help"]), { help: true, imagePaths: [] });
   assert.throws(() => parseCliArgs(["--image"]), /requires a local file path/);
   assert.throws(() => parseCliArgs(["--unknown"]), /Unknown argument/);
   assert.throws(
-    () => parseCliArgs(["--image", "one.png", "--image", "two.png"]),
-    /only once/
+    () => parseCliArgs(
+      Array.from({ length: MAX_REVIEW_IMAGES + 1 }, (_, index) => (
+        ["--image", `${index}.png`]
+      )).flat()
+    ),
+    /at most 12/
+  );
+});
+
+test("normalizes legacy and multi-image server options", () => {
+  assert.deepEqual(normalizeReviewImagePaths(), []);
+  assert.deepEqual(normalizeReviewImagePaths({ imagePath: "one.png" }), ["one.png"]);
+  assert.deepEqual(
+    normalizeReviewImagePaths({ imagePaths: ["one.png", "two.jpg"] }),
+    ["one.png", "two.jpg"]
+  );
+  assert.throws(
+    () => normalizeReviewImagePaths({ imagePath: "one.png", imagePaths: [] }),
+    /not both/
+  );
+  assert.throws(
+    () => normalizeReviewImagePaths({ imagePaths: "one.png" }),
+    /must be an array/
+  );
+  assert.throws(
+    () => normalizeReviewImagePaths({ imagePaths: [""] }),
+    /Every screenshot/
+  );
+  assert.throws(
+    () => normalizeReviewImagePaths({
+      imagePaths: Array.from({ length: MAX_REVIEW_IMAGES + 1 }, () => "one.png")
+    }),
+    /at most 12/
   );
 });
 
@@ -148,6 +185,8 @@ test("serves only a tokenized viewer over localhost", async (t) => {
   assert.match(page.body.toString("utf8"), /id="empty-file-input"[^>]*multiple/);
   assert.match(page.body.toString("utf8"), /const MAX_SCREENS = 12/);
   assert.match(page.body.toString("utf8"), /function appendSource\(/);
+  assert.match(page.body.toString("utf8"), /params\.getAll\("name"\)/);
+  assert.match(page.body.toString("utf8"), /new URL\(`image\/\$\{index\}`/);
   assert.match(page.body.toString("utf8"), /async function appendFiles\(/);
   assert.match(page.body.toString("utf8"), /function enqueueFiles\(/);
   assert.match(page.body.toString("utf8"), /Array\.from\(fileList \|\| \[\]\)/);
@@ -207,18 +246,84 @@ test("serves exactly one validated initial image and never exposes its path", as
 
   const pageUrl = new URL(review.url);
   assert.equal(pageUrl.searchParams.get("source"), "local");
-  assert.equal(pageUrl.searchParams.get("name"), "private screenshot.png");
+  assert.equal(pageUrl.searchParams.get("count"), "1");
+  assert.deepEqual(pageUrl.searchParams.getAll("name"), ["private screenshot.png"]);
   assert.equal(review.url.includes(directory), false);
+  assert.equal(review.images.length, 1);
+  assert.equal(review.image, review.images[0]);
 
-  const image = await rawRequest(new URL("image", review.url));
+  const image = await rawRequest(new URL("image/0", review.url));
   assert.equal(image.status, 200);
   assert.equal(image.headers["content-type"], "image/png");
   assert.equal(image.headers["content-disposition"], "inline");
   assert.deepEqual(image.body, PNG);
 
+  const legacyImage = await rawRequest(new URL("image", review.url));
+  assert.equal(legacyImage.status, 200);
+  assert.deepEqual(legacyImage.body, PNG);
+
   const outside = await rawRequest(new URL("../private screenshot.png", review.url));
   assert.equal(outside.status, 404);
   assert.equal(outside.body.toString("utf8").includes(directory), false);
+});
+
+test("serves multiple validated initial images in source order", async (t) => {
+  const directory = await temporaryDirectory(t);
+  const paths = [
+    join(directory, "one.png"),
+    join(directory, "two.jpg"),
+    join(directory, "three.webp")
+  ];
+  await Promise.all([
+    writeFile(paths[0], PNG),
+    writeFile(paths[1], JPEG),
+    writeFile(paths[2], WEBP)
+  ]);
+
+  const review = await startReviewServer({ imagePaths: paths, timeoutMs: 10_000 });
+  t.after(() => review.close());
+  const pageUrl = new URL(review.url);
+
+  assert.equal(pageUrl.searchParams.get("source"), "local");
+  assert.equal(pageUrl.searchParams.get("count"), "3");
+  assert.deepEqual(pageUrl.searchParams.getAll("name"), [
+    "one.png",
+    "two.jpg",
+    "three.webp"
+  ]);
+  assert.equal(review.images.length, 3);
+  assert.equal(review.url.includes(directory), false);
+
+  for (const [index, expected] of [PNG, JPEG, WEBP].entries()) {
+    const image = await rawRequest(new URL(`image/${index}`, review.url));
+    assert.equal(image.status, 200);
+    assert.deepEqual(image.body, expected);
+  }
+
+  assert.equal((await rawRequest(new URL("image", review.url))).status, 404);
+  assert.equal((await rawRequest(new URL("image/3", review.url))).status, 404);
+  assert.equal((await rawRequest(new URL("image/not-a-number", review.url))).status, 404);
+});
+
+test("supports twelve initial images and rejects a mixed invalid set atomically", async (t) => {
+  const directory = await temporaryDirectory(t);
+  const validPath = join(directory, "valid.png");
+  const unsupportedPath = join(directory, "invalid.gif");
+  await writeFile(validPath, PNG);
+  await writeFile(unsupportedPath, "GIF89a");
+
+  const review = await startReviewServer({
+    imagePaths: Array.from({ length: MAX_REVIEW_IMAGES }, () => validPath),
+    timeoutMs: 10_000
+  });
+  t.after(() => review.close());
+  assert.equal(review.images.length, MAX_REVIEW_IMAGES);
+  assert.equal(new URL(review.url).searchParams.get("count"), String(MAX_REVIEW_IMAGES));
+
+  await assert.rejects(
+    startReviewServer({ imagePaths: [validPath, unsupportedPath], timeoutMs: 10_000 }),
+    /PNG, JPEG, or WebP/
+  );
 });
 
 test("closes cleanly and expires unattended sessions", async () => {

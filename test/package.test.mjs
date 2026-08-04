@@ -14,7 +14,7 @@ test("publishes a complete skills-only plugin manifest", async () => {
   const manifest = await json(".codex-plugin/plugin.json");
 
   assert.equal(manifest.name, "codex-screenshot-annotator");
-  assert.equal(manifest.version, "0.3.2");
+  assert.equal(manifest.version, "0.3.3");
   assert.equal(manifest.license, "MIT");
   assert.equal(manifest.author.name, "Thierry Charbonnel");
   assert.equal(manifest.author.url, "https://github.com/thierryc");
@@ -51,7 +51,7 @@ test("exposes the tagged release from the LitSquare marketplace", async () => {
       source: {
         source: "url",
         url: "https://github.com/thierryc/codex-screenshot-annotator.git",
-        ref: "v0.3.2"
+        ref: "v0.3.3"
       },
       policy: {
         installation: "AVAILABLE",
@@ -70,8 +70,22 @@ test("documents install, update, and uninstall commands", async () => {
   assert.match(readme, /codex plugin marketplace upgrade litsquare/);
   assert.match(readme, /codex plugin remove codex-screenshot-annotator@litsquare/);
   assert.match(readme, /Address these browser comments\./);
-  assert.match(readme, /A review session can hold up to 12 screenshots/);
-  assert.match(readme, /choose and append one or more local PNG/);
+  assert.match(readme, /A review session can hold up to 12 preloaded or user-added screenshots/);
+  assert.match(readme, /preloads up to 12 genuine local paths/);
   assert.match(readme, /Drop one or more images onto the canvas/);
   assert.match(readme, /paste one image with `⌘V` or `Ctrl\+V`/);
+});
+
+test("requires a verified visible Browser deliverable handoff", async () => {
+  const skill = await readFile(join(ROOT, "skills/annotate-screenshot/SKILL.md"), "utf8");
+
+  assert.match(skill, /Repeat `--image` once per ordered local path/);
+  assert.match(skill, /call `set\(true\)`, then call `get\(\)`/);
+  assert.match(skill, /codex_app__open_in_codex/);
+  assert.match(skill, /Mounting the Codex panel before setting visibility is required/);
+  assert.match(skill, /`tabs\.selected\(\)` identifies the intended review tab/);
+  assert.match(skill, /status `deliverable`/);
+  assert.match(skill, /Never finalize a completed review[\s\S]*as `handoff`/);
+  assert.match(skill, /exactly one ordered option per supplied screenshot/);
+  assert.match(skill, /listen EPERM/);
 });

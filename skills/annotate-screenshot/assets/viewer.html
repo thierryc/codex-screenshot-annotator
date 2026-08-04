@@ -861,10 +861,41 @@
         updateIdentity();
         const params = new URLSearchParams(location.search);
         if (location.protocol === "http:" && params.get("source") === "local") {
-          appendSource(
-            new URL("image", location.href).href,
-            params.get("name") || "Screenshot"
-          );
+          const names = params.getAll("name");
+          const initialCount = Number.parseInt(params.get("count") || "", 10);
+          if (
+            Number.isInteger(initialCount) &&
+            initialCount > 0 &&
+            initialCount <= MAX_SCREENS &&
+            names.length === initialCount
+          ) {
+            const initialScreens = [];
+            for (let index = 0; index < initialCount; index += 1) {
+              const screen = appendSource(
+                new URL(`image/${index}`, location.href).href,
+                names[index] || `Screenshot ${index + 1}`,
+                { activate: false }
+              );
+              if (screen) initialScreens.push(screen);
+            }
+            if (initialScreens.length > 0) {
+              const firstScreen = initialScreens[0];
+              activeScreenId = firstScreen.id;
+              updateScreenControls();
+              setActiveScreen(firstScreen);
+              void Promise.all(initialScreens.map((screen) => screen.loaded)).then(() => {
+                if (screens.includes(firstScreen)) {
+                  setActiveScreen(firstScreen, { preserveStatus: true });
+                  syncFillSize();
+                }
+              });
+            }
+          } else if (params.has("name")) {
+            appendSource(
+              new URL("image", location.href).href,
+              params.get("name") || "Screenshot"
+            );
+          }
         }
 
         window.addEventListener("beforeunload", () => {

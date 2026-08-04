@@ -6,38 +6,61 @@ import { pathToFileURL } from "node:url";
 
 export const LOOPBACK_HOST = "127.0.0.1";
 export const MAX_IMAGE_BYTES = 50 * 1024 * 1024;
+export const MAX_REVIEW_IMAGES = 12;
 export const SESSION_TIMEOUT_MS = 60 * 60 * 1000;
 
 const VIEWER_PATH = new URL("../assets/viewer.html", import.meta.url);
 const USAGE =
-  "Usage: node serve-review.mjs [--image <local PNG, JPEG, or WebP path>]";
+  "Usage: node serve-review.mjs [--image <local PNG, JPEG, or WebP path>]...";
 
 export class CliUsageError extends Error {}
 
 export function parseCliArgs(args) {
-  let imagePath;
+  const imagePaths = [];
 
   for (let index = 0; index < args.length; index += 1) {
     const argument = args[index];
     if (argument === "--help" || argument === "-h") {
-      return { help: true, imagePath: undefined };
+      return { help: true, imagePaths: [] };
     }
     if (argument === "--image") {
-      if (imagePath !== undefined) {
-        throw new CliUsageError("--image may be provided only once.");
-      }
       const value = args[index + 1];
       if (!value) {
         throw new CliUsageError("--image requires a local file path.");
       }
-      imagePath = value;
+      imagePaths.push(value);
+      if (imagePaths.length > MAX_REVIEW_IMAGES) {
+        throw new CliUsageError(
+          `A review may contain at most ${MAX_REVIEW_IMAGES} initial screenshots.`
+        );
+      }
       index += 1;
       continue;
     }
     throw new CliUsageError(`Unknown argument: ${argument}`);
   }
 
-  return { help: false, imagePath };
+  return { help: false, imagePaths };
+}
+
+export function normalizeReviewImagePaths({ imagePath, imagePaths } = {}) {
+  if (imagePath !== undefined && imagePaths !== undefined) {
+    throw new Error("Provide imagePath or imagePaths, not both.");
+  }
+  if (imagePaths !== undefined && !Array.isArray(imagePaths)) {
+    throw new Error("imagePaths must be an array of local file paths.");
+  }
+
+  const paths = imagePaths ?? (imagePath === undefined ? [] : [imagePath]);
+  if (paths.length > MAX_REVIEW_IMAGES) {
+    throw new Error(
+      `A review may contain at most ${MAX_REVIEW_IMAGES} initial screenshots.`
+    );
+  }
+  if (paths.some((path) => typeof path !== "string" || path.length === 0)) {
+    throw new Error("Every screenshot must have a local file path.");
+  }
+  return paths;
 }
 
 export function detectImageMime(bytes) {
@@ -139,19 +162,22 @@ function sendResponse(request, response, status, body, headers = {}) {
 
 export async function startReviewServer({
   imagePath,
+  imagePaths,
   timeoutMs = SESSION_TIMEOUT_MS
 } = {}) {
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
     throw new Error("timeoutMs must be a positive number.");
   }
 
-  const [viewerHtml, image] = await Promise.all([
+  const normalizedImagePaths = normalizeReviewImagePaths({ imagePath, imagePaths });
+  const [viewerHtml, images] = await Promise.all([
     readFile(VIEWER_PATH, "utf8"),
-    imagePath ? loadReviewImage(imagePath) : Promise.resolve(undefined)
+    Promise.all(normalizedImagePaths.map((path) => loadReviewImage(path)))
   ]);
   const token = randomBytes(18).toString("hex");
   const viewerRoute = `/${token}/`;
-  const imageRoute = `/${token}/image`;
+  const legacyImageRoute = `/${token}/image`;
+  const imageRoutePrefix = `/${token}/image/`;
   let allowedHost;
 
   const server = createServer((request, response) => {
@@ -200,7 +226,17 @@ export async function startReviewServer({
       return;
     }
 
-    if (url.pathname === imageRoute && image) {
+    let image;
+    if (url.pathname === legacyImageRoute && images.length === 1) {
+      image = images[0];
+    } else if (url.pathname.startsWith(imageRoutePrefix)) {
+      const indexText = url.pathname.slice(imageRoutePrefix.length);
+      if (/^(0|[1-9][0-9]*)$/.test(indexText)) {
+        image = images[Number(indexText)];
+      }
+    }
+
+    if (image) {
       sendResponse(request, response, 200, image.bytes, {
         "content-disposition": "inline",
         "content-type": image.mimeType
@@ -230,9 +266,10 @@ export async function startReviewServer({
 
   allowedHost = `${LOOPBACK_HOST}:${address.port}`;
   const url = new URL(`http://${allowedHost}${viewerRoute}`);
-  if (image) {
+  if (images.length > 0) {
     url.searchParams.set("source", "local");
-    url.searchParams.set("name", image.fileName);
+    url.searchParams.set("count", String(images.length));
+    for (const image of images) url.searchParams.append("name", image.fileName);
   }
 
   let closePromise;
@@ -262,7 +299,8 @@ export async function startReviewServer({
 
   return {
     close,
-    image,
+    image: images[0],
+    images,
     server,
     token,
     url: url.href
@@ -286,7 +324,7 @@ async function runCli() {
   }
 
   try {
-    const review = await startReviewServer({ imagePath: options.imagePath });
+    const review = await startReviewServer({ imagePaths: options.imagePaths });
     process.stdout.write(`REVIEW_URL=${review.url}\n`);
 
     let shuttingDown = false;

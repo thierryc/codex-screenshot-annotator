@@ -35,19 +35,27 @@ No NPX command, npm package, hosted service, or custom installer is required.
 
 ## Use it
 
-### Open a local screenshot
+### Open local screenshots
 
-Ask Codex to open one PNG, JPEG, or WebP file:
+Ask Codex to open one or more PNG, JPEG, or WebP files:
 
 ```text
-Use Codex Screenshot Annotator to open ./screenshots/homepage.png.
+Use Codex Screenshot Annotator to open ./screenshots/homepage.png and ./screenshots/settings.png.
 ```
 
-The viewer also accepts one or more files from its picker or drag and drop, plus one image at a time from the macOS pasteboard. If a screenshot exists only as a conversation attachment, Codex opens the viewer without an image so you can choose, drop, or paste the local file.
+Codex preloads up to 12 genuine local paths in the requested order. The durable
+review URL reconstructs the complete set if the Browser tab needs to be opened
+again. The viewer also accepts one or more files from its picker or drag and
+drop, plus one image at a time from the macOS pasteboard. If a screenshot exists
+only as a conversation attachment without a usable path, Codex opens the viewer
+without an image so you can choose, drop, or paste the local file.
 
 ### Review multiple screens
 
-A review session can hold up to 12 screenshots. The toolbar stays deliberately compact:
+A review session can hold up to 12 preloaded or user-added screenshots. Before
+Codex reports success, it verifies the ordered screen set, makes the in-app
+Browser visible, and opens the review tab in the current Codex panel. The
+toolbar stays deliberately compact:
 
 - Use `+` to choose and append one or more local PNG, JPEG, or WebP images.
 - Drop one or more images onto the canvas to append them, or paste one image with `⌘V` or `Ctrl+V`.
@@ -93,7 +101,7 @@ The native Browser comments and their selected target context become the impleme
 
 - The viewer binds only to `127.0.0.1` on a random port.
 - Every session uses an unguessable URL and expires automatically after 60 minutes.
-- An agent-supplied initial screenshot is loaded into server memory without exposing its path; screenshots appended in the viewer remain in browser memory.
+- Agent-supplied initial screenshots are loaded into server memory without exposing their paths; screenshots appended in the viewer remain in browser memory.
 - There is no upload endpoint, remote MCP server, database, account, analytics, or telemetry.
 - Browser comments return through the existing Codex task and follow the permissions of that task.
 
@@ -140,6 +148,12 @@ node --version
 
 Without Node.js, manually open `skills/annotate-screenshot/assets/viewer.html` and use its picker. Some Browser hosts block user-opened `file://` pages, in which case Node.js is required.
 
+### Codex says the viewer is open but it is not visible
+
+Version 0.3.3 verifies Browser visibility and the Codex-panel handoff before it
+reports success. Ask `Open it` to reclaim the exact live review session. If its
+60-minute local server expired, start a new review from the original files.
+
 ### Comments do not return to Codex
 
 Save every Browser comment, return to the original task, and send `Address these browser comments.` Keep the review tab open until the comments have been submitted.
@@ -156,7 +170,10 @@ Run the dependency-free tests:
 node --test test/*.test.mjs
 ```
 
-The final acceptance check is manual: capture a real Browser page, leave both an element comment and an area comment, return them to Codex, and confirm the selected context is preserved.
+The final acceptance check is manual: open several screenshots, confirm the
+Browser panel and ordered count are visible, return to the task and reopen the
+same complete review, then leave both an element comment and an area comment
+and confirm their selected context returns to Codex.
 
 ## License
 
