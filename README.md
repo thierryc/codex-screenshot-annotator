@@ -53,7 +53,11 @@ into Codex for new work.
 
 ## License
 
-The source remains available under the [MIT License](LICENSE).
+The source code and documentation remain available under the
+[MIT License](LICENSE). The LitSquare name, logo, icon and glyph designs, and
+related visual assets are excluded from that license and remain all rights
+reserved. See the [LitSquare Brand and Artwork License](BRAND-LICENSE.md) for
+the exact scope, including the private-use glyphs `U+E000` through `U+E004`.
 
 Thank you to everyone who tried the plugin, shared feedback, or simply followed
 the experiment. Onward to the next small problem worth solving.
